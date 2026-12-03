@@ -24,6 +24,14 @@
     }
     .pop-in { animation: pop-in 160ms ease-out; }
     .task-enter { animation: pop-in 200ms ease-out; }
+
+    /* Круглый чекбокс с галочкой */
+    .todo-check:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-8'/%3E%3C/svg%3E");
+      background-size: 80%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
   </style>
 </head>
 <body class="min-h-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 font-sans text-slate-100 antialiased">
@@ -51,7 +59,7 @@
         type="text"
         autocomplete="off"
         placeholder="Что нужно сделать?"
-        class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base text-slate-100 placeholder-slate-500 shadow-inner outline-none transition focus:border-indigo-400/60 focus:bg-white/10 focus:ring-2 focus:ring-indigo-500/30"
+        class="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-base text-slate-100 placeholder-slate-500 shadow-inner outline-none transition focus:border-indigo-400/60 focus:bg-white/10 focus:ring-2 focus:ring-indigo-500/30"
       >
       <button
         type="submit"
@@ -87,7 +95,7 @@
 
   <template id="task-template">
     <li class="task-enter group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 shadow-sm transition hover:border-white/20 hover:bg-white/10">
-      <input type="checkbox" class="todo-check h-5 w-5 shrink-0 cursor-pointer rounded-md border-slate-500 bg-transparent text-indigo-500 accent-indigo-500 focus:ring-2 focus:ring-indigo-500/40">
+      <input type="checkbox" class="todo-check h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-slate-500 bg-transparent transition hover:border-indigo-400 checked:border-indigo-500 checked:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
       <span class="todo-text min-w-0 flex-1 break-words text-[15px] leading-snug"></span>
       <input class="todo-edit hidden min-w-0 flex-1 rounded-lg border border-indigo-400/60 bg-slate-900 px-2 py-1 text-[15px] text-slate-100 outline-none ring-2 ring-indigo-500/30">
       <button class="todo-delete shrink-0 rounded-lg p-1.5 text-slate-500 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100 focus:opacity-100" title="Удалить">
