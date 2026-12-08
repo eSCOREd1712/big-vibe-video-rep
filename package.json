@@ -1,0 +1,16 @@
+{
+  "name": "big-vibe-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Todo-лист на Vue 3 + Tailwind, раздаётся минимальным Node.js сервером",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["todo", "vue", "tailwind", "static-server"],
+  "license": "MIT"
+}
