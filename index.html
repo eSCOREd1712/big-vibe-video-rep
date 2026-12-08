@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Todo List</title>
+  <title>Todo List · Vue</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -18,11 +18,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    [v-cloak] { display: none; }
     @keyframes pop-in {
       from { opacity: 0; transform: translateY(-6px) scale(0.98); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pop-in { animation: pop-in 160ms ease-out; }
     .task-enter { animation: pop-in 200ms ease-out; }
 
     /* Круглый чекбокс с галочкой */
@@ -36,100 +36,132 @@
 </head>
 <body class="min-h-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 font-sans text-slate-100 antialiased">
 
-  <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
+  <div id="app" v-cloak class="min-h-full">
+    <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
 
-    <!-- Header -->
-    <header class="mb-8 flex items-end justify-between gap-4">
-      <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
-          <span class="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
-        </h1>
-        <p id="subtitle" class="mt-1 text-sm text-slate-400">Пока пусто — добавьте первую задачу</p>
+      <!-- Header -->
+      <header class="mb-8 flex items-end justify-between gap-4">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+            <span class="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
+          </h1>
+          <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
+        </div>
+        <div class="shrink-0 text-right">
+          <div class="text-2xl font-semibold tabular-nums text-indigo-300">{{ activeCount }}</div>
+          <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
+        </div>
+      </header>
+
+      <!-- Add form -->
+      <form @submit.prevent="addTask" class="mb-5 flex gap-2">
+        <input
+          v-model="newTask"
+          type="text"
+          autocomplete="off"
+          placeholder="Что нужно сделать?"
+          class="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-base text-slate-100 placeholder-slate-500 shadow-inner outline-none transition focus:border-indigo-400/60 focus:bg-white/10 focus:ring-2 focus:ring-indigo-500/30"
+        >
+        <button
+          type="submit"
+          :disabled="!newTask.trim()"
+          class="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 active:scale-95 disabled:opacity-40"
+        >
+          Добавить
+        </button>
+      </form>
+
+      <!-- Filters -->
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <div class="flex gap-1 overflow-x-auto rounded-xl bg-white/5 p-1">
+          <button
+            v-for="f in filters"
+            :key="f.id"
+            type="button"
+            @click="filter = f.id"
+            class="filter-btn flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition"
+            :class="filter === f.id ? 'bg-indigo-500 text-white shadow' : 'text-slate-400 hover:text-slate-200'"
+          >
+            {{ f.label }}
+            <span
+              class="filter-count rounded-full px-1.5 py-0.5 text-[10px] tabular-nums leading-none"
+              :class="filter === f.id ? 'bg-white/25' : 'bg-white/10'"
+            >{{ counts[f.id] }}</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          @click="clearDone"
+          class="shrink-0 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:text-rose-300"
+        >
+          Удалить выполненные
+        </button>
       </div>
-      <div class="shrink-0 text-right">
-        <div id="counter" class="text-2xl font-semibold tabular-nums text-indigo-300">0</div>
-        <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
-      </div>
-    </header>
 
-    <!-- Add form -->
-    <form id="add-form" class="mb-5 flex gap-2">
-      <input
-        id="input"
-        type="text"
-        autocomplete="off"
-        placeholder="Что нужно сделать?"
-        class="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-base text-slate-100 placeholder-slate-500 shadow-inner outline-none transition focus:border-indigo-400/60 focus:bg-white/10 focus:ring-2 focus:ring-indigo-500/30"
-      >
-      <button
-        type="submit"
-        class="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 active:scale-95 disabled:opacity-40"
-      >
-        Добавить
-      </button>
-    </form>
+      <!-- List -->
+      <ul class="flex flex-col gap-2">
+        <li
+          v-for="task in visibleTasks"
+          :key="task.id"
+          class="task-enter group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 shadow-sm transition hover:border-white/20 hover:bg-white/10"
+        >
+          <input
+            v-model="task.done"
+            type="checkbox"
+            class="todo-check h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-slate-500 bg-transparent transition hover:border-indigo-400 checked:border-indigo-500 checked:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+          >
 
-    <!-- Filters -->
-    <div class="mb-3 flex items-center justify-between gap-3">
-      <div id="filters" class="flex gap-1 rounded-xl bg-white/5 p-1">
-        <button data-filter="all"      class="filter-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">Все <span data-count="all" class="filter-count rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums leading-none">0</span></button>
-        <button data-filter="active"   class="filter-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">Активные <span data-count="active" class="filter-count rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums leading-none">0</span></button>
-        <button data-filter="done"     class="filter-btn flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">Выполненные <span data-count="done" class="filter-count rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] tabular-nums leading-none">0</span></button>
-      </div>
-      <button id="clear-done" class="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:text-rose-300">
-        Удалить выполненные
-      </button>
-    </div>
+          <input
+            v-if="editingId === task.id"
+            :id="'edit-' + task.id"
+            v-model="editText"
+            class="todo-edit min-w-0 flex-1 rounded-lg border border-indigo-400/60 bg-slate-900 px-2 py-1 text-[15px] text-slate-100 outline-none ring-2 ring-indigo-500/30"
+            @keydown.enter.prevent="commitEdit(task)"
+            @keydown.esc="cancelEdit"
+            @blur="commitEdit(task)"
+          >
+          <span
+            v-else
+            class="todo-text min-w-0 flex-1 break-words text-[15px] leading-snug"
+            :class="task.done ? 'line-through text-slate-500' : ''"
+            @dblclick="startEdit(task)"
+          >{{ task.text }}</span>
 
-    <!-- List -->
-    <ul id="list" class="flex flex-col gap-2"></ul>
+          <button
+            type="button"
+            @click="removeTask(task)"
+            class="todo-delete shrink-0 rounded-lg p-1.5 text-slate-500 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100 focus:opacity-100"
+            title="Удалить"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
+              <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482 41.03 41.03 0 0 0-2.365-.298V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </li>
+      </ul>
 
-    <p id="empty" class="hidden rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-slate-500">
-      Список пуст
-    </p>
+      <p
+        v-if="visibleTasks.length === 0"
+        class="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-slate-500"
+      >{{ tasks.length === 0 ? 'Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет' }}</p>
 
-    <footer class="mt-auto pt-10 text-center text-[11px] text-slate-600">
-      Двойной клик по тексту — редактировать · Enter — сохранить · Esc — отмена
-    </footer>
-  </main>
+      <footer class="mt-auto pt-10 text-center text-[11px] text-slate-600">
+        Двойной клик по тексту — редактировать · Enter — сохранить · Esc — отмена
+      </footer>
+    </main>
+  </div>
 
-  <template id="task-template">
-    <li class="task-enter group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 shadow-sm transition hover:border-white/20 hover:bg-white/10">
-      <input type="checkbox" class="todo-check h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-slate-500 bg-transparent transition hover:border-indigo-400 checked:border-indigo-500 checked:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
-      <span class="todo-text min-w-0 flex-1 break-words text-[15px] leading-snug"></span>
-      <input class="todo-edit hidden min-w-0 flex-1 rounded-lg border border-indigo-400/60 bg-slate-900 px-2 py-1 text-[15px] text-slate-100 outline-none ring-2 ring-indigo-500/30">
-      <button class="todo-delete shrink-0 rounded-lg p-1.5 text-slate-500 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100 focus:opacity-100" title="Удалить">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
-          <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482 41.03 41.03 0 0 0-2.365-.298V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/>
-        </svg>
-      </button>
-    </li>
-  </template>
-
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <script>
+    const { createApp, ref, computed, watch, nextTick } = Vue;
+
     const STORAGE_KEY = 'todo-list-v1';
-
-    const listEl    = document.getElementById('list');
-    const emptyEl   = document.getElementById('empty');
-    const inputEl   = document.getElementById('input');
-    const formEl    = document.getElementById('add-form');
-    const counterEl = document.getElementById('counter');
-    const subtitle  = document.getElementById('subtitle');
-    const filtersEl = document.getElementById('filters');
-    const clearDone = document.getElementById('clear-done');
-    const template  = document.getElementById('task-template');
-
-    let tasks = load();
-    let filter = 'all';
 
     function load() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         return Array.isArray(raw) ? raw.filter(t => t && typeof t.text === 'string') : [];
       } catch { return []; }
-    }
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
     }
 
     function plural(n, one, few, many) {
@@ -139,135 +171,93 @@
       return many;
     }
 
-    function render() {
-      listEl.innerHTML = '';
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+    }
 
-      const visible = tasks.filter(t =>
-        filter === 'all' ? true : filter === 'done' ? t.done : !t.done
-      );
+    createApp({
+      setup() {
+        const tasks = ref(load());
+        const newTask = ref('');
+        const filter = ref('all');
+        const editingId = ref(null);
+        const editText = ref('');
 
-      for (const task of visible) {
-        const node = template.content.firstElementChild.cloneNode(true);
-        node.dataset.id = task.id;
+        const filters = [
+          { id: 'all',    label: 'Все' },
+          { id: 'active', label: 'Активные' },
+          { id: 'done',   label: 'Выполненные' },
+        ];
 
-        const check = node.querySelector('.todo-check');
-        const text  = node.querySelector('.todo-text');
-        const edit  = node.querySelector('.todo-edit');
-        const del   = node.querySelector('.todo-delete');
+        const activeCount = computed(() => tasks.value.filter(t => !t.done).length);
+        const doneCount = computed(() => tasks.value.length - activeCount.value);
 
-        check.checked = task.done;
-        text.textContent = task.text;
-        edit.value = task.text;
+        const counts = computed(() => ({
+          all: tasks.value.length,
+          active: activeCount.value,
+          done: doneCount.value,
+        }));
 
-        if (task.done) {
-          text.classList.add('line-through', 'text-slate-500');
+        const visibleTasks = computed(() => {
+          if (filter.value === 'done') return tasks.value.filter(t => t.done);
+          if (filter.value === 'active') return tasks.value.filter(t => !t.done);
+          return tasks.value;
+        });
+
+        const subtitle = computed(() => {
+          const total = tasks.value.length;
+          if (total === 0) return 'Пока пусто — добавьте первую задачу';
+          return `${total} ${plural(total, 'задача', 'задачи', 'задач')}, выполнено ${doneCount.value}`;
+        });
+
+        function addTask() {
+          const text = newTask.value.trim();
+          if (!text) return;
+          tasks.value.push({ id: uid(), text, done: false });
+          newTask.value = '';
         }
 
-        check.addEventListener('change', () => {
-          task.done = check.checked;
-          save();
-          render();
-        });
-
-        text.addEventListener('dblclick', () => startEdit(node, task, text, edit));
-
-        edit.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') edit.blur();
-          if (e.key === 'Escape') { edit.dataset.cancel = '1'; edit.blur(); }
-        });
-        edit.addEventListener('blur', () => {
-          if (edit.dataset.cancel) { delete edit.dataset.cancel; return; }
-          const v = edit.value.trim();
-          if (v) { task.text = v; save(); }
-          render();
-        });
-
-        del.addEventListener('click', () => {
-          tasks = tasks.filter(t => t.id !== task.id);
-          save();
-          render();
-        });
-
-        listEl.appendChild(node);
-      }
-
-      // Empty state
-      const isEmpty = visible.length === 0;
-      emptyEl.classList.toggle('hidden', !isEmpty);
-      emptyEl.textContent = tasks.length === 0
-        ? 'Список пуст — добавьте задачу выше'
-        : 'В этом фильтре задач нет';
-
-      // Counters
-      const left = tasks.filter(t => !t.done).length;
-      counterEl.textContent = left;
-
-      const total = tasks.length;
-      const done = total - left;
-      subtitle.textContent = total === 0
-        ? 'Пока пусто — добавьте первую задачу'
-        : `${total} ${plural(total, 'задача', 'задачи', 'задач')}, выполнено ${done}`;
-
-      // Filter buttons style
-      const counts = { all: total, active: left, done };
-      for (const el of filtersEl.querySelectorAll('[data-count]')) {
-        el.textContent = counts[el.dataset.count] ?? 0;
-      }
-
-      for (const btn of filtersEl.querySelectorAll('.filter-btn')) {
-        const active = btn.dataset.filter === filter;
-        btn.classList.toggle('bg-indigo-500', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('shadow', active);
-        btn.classList.toggle('text-slate-400', !active);
-        btn.classList.toggle('hover:text-slate-200', !active);
-
-        const badge = btn.querySelector('.filter-count');
-        if (badge) {
-          badge.classList.toggle('bg-white/10', !active);
-          badge.classList.toggle('bg-white/25', active);
+        function removeTask(task) {
+          tasks.value = tasks.value.filter(t => t.id !== task.id);
         }
-      }
-    }
 
-    function startEdit(node, task, textEl, editEl) {
-      textEl.classList.add('hidden');
-      editEl.classList.remove('hidden');
-      editEl.focus();
-      editEl.select();
-    }
+        async function startEdit(task) {
+          editingId.value = task.id;
+          editText.value = task.text;
+          await nextTick();
+          const el = document.getElementById('edit-' + task.id);
+          if (el) { el.focus(); el.select(); }
+        }
 
-    function addTask(raw) {
-      const text = raw.trim();
-      if (!text) return;
-      tasks.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), text, done: false });
-      save();
-      render();
-    }
+        function commitEdit(task) {
+          if (editingId.value !== task.id) return;
+          const text = editText.value.trim();
+          if (text) task.text = text;
+          editingId.value = null;
+        }
 
-    formEl.addEventListener('submit', (e) => {
-      e.preventDefault();
-      addTask(inputEl.value);
-      inputEl.value = '';
-      inputEl.focus();
-    });
+        function cancelEdit() {
+          editingId.value = null;
+        }
 
-    filtersEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('.filter-btn');
-      if (!btn) return;
-      filter = btn.dataset.filter;
-      render();
-    });
+        function clearDone() {
+          if (!doneCount.value) return;
+          tasks.value = tasks.value.filter(t => !t.done);
+        }
 
-    clearDone.addEventListener('click', () => {
-      if (!tasks.some(t => t.done)) return;
-      tasks = tasks.filter(t => !t.done);
-      save();
-      render();
-    });
+        // Персистентность: любое изменение списка (добавление, отметка,
+        // правка текста, удаление) сохраняется в localStorage.
+        watch(tasks, (value) => {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+        }, { deep: true });
 
-    render();
-    inputEl.focus();
+        return {
+          tasks, newTask, filter, editingId, editText, filters,
+          activeCount, doneCount, counts, visibleTasks, subtitle,
+          addTask, removeTask, startEdit, commitEdit, cancelEdit, clearDone,
+        };
+      },
+    }).mount('#app');
   </script>
 </body>
 </html>
