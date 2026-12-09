@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cheap": "node tools/openrouter-cheapest.mjs",
+    "cheap:link": "mkdir -p .pi/agent/extensions .pi/agent/skills && ln -sfn ../../extensions/cheapest-model.ts .pi/agent/extensions/cheapest-model.ts && ln -sfn ../../skills/openrouter-cheapest .pi/agent/skills/openrouter-cheapest"
   },
   "dependencies": {
     "vue": "^3.5.47"
