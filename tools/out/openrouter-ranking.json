@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T15:10:00.154Z",
+  "generatedAt": "2026-12-09T18:59:46.554Z",
   "source": "https://openrouter.ai/api/v1/models",
   "params": {
     "inputShare": 0.75,
@@ -45,9 +45,9 @@
       "vision": false,
       "free": true,
       "pricing": {
-        "provider": "Nvidia",
-        "providerSlug": "nvidia",
-        "providerTag": "nvidia",
+        "provider": "OpenRouter",
+        "providerSlug": null,
+        "providerTag": null,
         "input": 0,
         "output": 0,
         "cacheRead": 0,
@@ -289,13 +289,13 @@
         "provider": "openrouter",
         "id": "deepseek/deepseek-v4.1-flash",
         "cost": {
-          "input": 0.0498,
-          "output": 0.1992,
-          "cacheRead": 0.000996,
+          "input": 0.0019,
+          "output": 0.5,
+          "cacheRead": 0.0019,
           "cacheWrite": 0
         },
         "contextWindow": 1048576,
-        "maxTokens": 393216
+        "maxTokens": 943718
       },
       "popularity": {
         "rank": 1,
@@ -595,6 +595,91 @@
       }
     },
     {
+      "id": "minimax/minimax-m3.1-flash",
+      "name": "MiniMax: MiniMax M3.1 Flash",
+      "canonicalSlug": "minimax/minimax-m3.1-flash-20261019",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": false,
+      "context": 1048576,
+      "maxOutput": 524288,
+      "reasoning": true,
+      "tools": true,
+      "vision": true,
+      "free": false,
+      "pricing": {
+        "provider": "Minimax",
+        "providerSlug": "minimax",
+        "providerTag": "minimax",
+        "input": 0.075,
+        "output": 0.3,
+        "cacheRead": 0.0075,
+        "cacheWrite": 0,
+        "tiers": [
+          {
+            "minPromptTokens": 0,
+            "input": 0.075,
+            "output": 0.3,
+            "cacheRead": 0.0075,
+            "cacheWrite": 0
+          },
+          {
+            "minPromptTokens": 0,
+            "input": 0.15,
+            "output": 0.6,
+            "cacheRead": 0.015,
+            "cacheWrite": 0
+          }
+        ],
+        "discount": 0,
+        "savingsPct": 0,
+        "blended": 0.13124999999999998,
+        "list": {
+          "input": 0.075,
+          "output": 0.3,
+          "cacheRead": 0.0075,
+          "cacheWrite": 0,
+          "tiers": [
+            {
+              "minPromptTokens": 0,
+              "input": 0.075,
+              "output": 0.3,
+              "cacheRead": 0.0075,
+              "cacheWrite": 0
+            },
+            {
+              "minPromptTokens": 0,
+              "input": 0.15,
+              "output": 0.6,
+              "cacheRead": 0.015,
+              "cacheWrite": 0
+            }
+          ],
+          "blended": 0.13124999999999998
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "minimax/minimax-m3.1-flash",
+        "cost": {
+          "input": 0.075,
+          "output": 0.3,
+          "cacheRead": 0.0075,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 524288
+      },
+      "popularity": {
+        "rank": 8,
+        "metric": "tokens",
+        "value": 4396130425177,
+        "tokens": 4396130425177,
+        "requests": 56705296
+      }
+    },
+    {
       "id": "xiaomi/mimo-v2.6-flash",
       "name": "Xiaomi: MiMo-V2.6-Flash",
       "canonicalSlug": "xiaomi/mimo-v2.6-flash-20260921",
@@ -865,76 +950,6 @@
       }
     },
     {
-      "id": "minimax/minimax-m3.1-flash",
-      "name": "MiniMax: MiniMax M3.1 Flash",
-      "canonicalSlug": "minimax/minimax-m3.1-flash-20261019",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1048576,
-      "maxOutput": 131072,
-      "reasoning": true,
-      "tools": true,
-      "vision": true,
-      "free": false,
-      "pricing": {
-        "provider": "Venice",
-        "providerSlug": "venice",
-        "providerTag": "venice",
-        "input": 0.13124999999999998,
-        "output": 0.5249999999999999,
-        "cacheRead": 0.013125,
-        "cacheWrite": 0,
-        "tiers": [],
-        "discount": 0.3,
-        "savingsPct": 0,
-        "blended": 0.22968749999999996,
-        "list": {
-          "input": 0.075,
-          "output": 0.3,
-          "cacheRead": 0.0075,
-          "cacheWrite": 0,
-          "tiers": [
-            {
-              "minPromptTokens": 0,
-              "input": 0.075,
-              "output": 0.3,
-              "cacheRead": 0.0075,
-              "cacheWrite": 0
-            },
-            {
-              "minPromptTokens": 0,
-              "input": 0.15,
-              "output": 0.6,
-              "cacheRead": 0.015,
-              "cacheWrite": 0
-            }
-          ],
-          "blended": 0.13124999999999998
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "minimax/minimax-m3.1-flash",
-        "cost": {
-          "input": 0.13125,
-          "output": 0.525,
-          "cacheRead": 0.013125,
-          "cacheWrite": 0
-        },
-        "contextWindow": 1000000,
-        "maxTokens": 131072
-      },
-      "popularity": {
-        "rank": 8,
-        "metric": "tokens",
-        "value": 4396130425177,
-        "tokens": 4396130425177,
-        "requests": 56705296
-      }
-    },
-    {
       "id": "z-ai/glm-5.3",
       "name": "Z.ai: GLM 5.3",
       "canonicalSlug": "z-ai/glm-5.3-20260816",
@@ -1024,7 +1039,18 @@
           "blended": 0.4925
         }
       },
-      "pi": null,
+      "pi": {
+        "provider": "openrouter",
+        "id": "baidu/ernie-5.5-flash-preview",
+        "cost": {
+          "input": 0.28,
+          "output": 1.13,
+          "cacheRead": 0.028,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1024000,
+        "maxTokens": 921600
+      },
       "popularity": {
         "rank": 18,
         "metric": "tokens",
@@ -1144,6 +1170,61 @@
       }
     },
     {
+      "id": "deepseek/deepseek-v4-pro",
+      "name": "DeepSeek: DeepSeek V4 Pro 0423",
+      "canonicalSlug": "deepseek/deepseek-v4-pro-20260423",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": false,
+      "context": 1048576,
+      "maxOutput": 393216,
+      "reasoning": true,
+      "tools": true,
+      "vision": false,
+      "free": false,
+      "pricing": {
+        "provider": "Baidu",
+        "providerSlug": "baidu",
+        "providerTag": "baidu/fp8",
+        "input": 0.76726,
+        "output": 1.53452,
+        "cacheRead": 0.06355999999999999,
+        "cacheWrite": 0,
+        "tiers": [],
+        "discount": 0.546,
+        "savingsPct": 0,
+        "blended": 0.959075,
+        "list": {
+          "input": 0.73698,
+          "output": 1.5075,
+          "cacheRead": 0.21,
+          "cacheWrite": 0,
+          "tiers": [],
+          "blended": 0.92961
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "deepseek/deepseek-v4-pro",
+        "cost": {
+          "input": 0.75726,
+          "output": 1.5781,
+          "cacheRead": 0.21,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 393216
+      },
+      "popularity": {
+        "rank": 27,
+        "metric": "tokens",
+        "value": 1245693890592,
+        "tokens": 1245693890592,
+        "requests": 59646639
+      }
+    },
+    {
       "id": "openai/gpt-6.1-terra",
       "name": "OpenAI: GPT-6.1 Terra",
       "canonicalSlug": "openai/gpt-6.1-terra-20261026",
@@ -1224,61 +1305,6 @@
       }
     },
     {
-      "id": "deepseek/deepseek-v4-pro",
-      "name": "DeepSeek: DeepSeek V4 Pro 0423",
-      "canonicalSlug": "deepseek/deepseek-v4-pro-20260423",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1048576,
-      "maxOutput": 393216,
-      "reasoning": true,
-      "tools": true,
-      "vision": false,
-      "free": false,
-      "pricing": {
-        "provider": "Relace",
-        "providerSlug": "relace",
-        "providerTag": "relace/fp4",
-        "input": 0.83838,
-        "output": 1.5358,
-        "cacheRead": 0.19999999999999998,
-        "cacheWrite": 0,
-        "tiers": [],
-        "discount": 0,
-        "savingsPct": 0,
-        "blended": 1.0127350000000002,
-        "list": {
-          "input": 0.82824,
-          "output": 1.5499,
-          "cacheRead": 0.19999999999999998,
-          "cacheWrite": 0,
-          "tiers": [],
-          "blended": 1.008655
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "deepseek/deepseek-v4-pro",
-        "cost": {
-          "input": 0.83838,
-          "output": 1.5358,
-          "cacheRead": 0.2,
-          "cacheWrite": 0
-        },
-        "contextWindow": 1048576,
-        "maxTokens": 393216
-      },
-      "popularity": {
-        "rank": 27,
-        "metric": "tokens",
-        "value": 1245693890592,
-        "tokens": 1245693890592,
-        "requests": 59646639
-      }
-    },
-    {
       "id": "amazon/ergo-1.0",
       "name": "Amazon Ergo",
       "canonicalSlug": "amazon/ergo-1.0-20261201",
@@ -1313,7 +1339,18 @@
           "blended": 1.5
         }
       },
-      "pi": null,
+      "pi": {
+        "provider": "openrouter",
+        "id": "amazon/ergo-1.0",
+        "cost": {
+          "input": 0.765,
+          "output": 2.385,
+          "cacheRead": 0.025627,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 131072
+      },
       "popularity": {
         "rank": 14,
         "metric": "tokens",
@@ -1357,7 +1394,18 @@
           "blended": 2.15
         }
       },
-      "pi": null,
+      "pi": {
+        "provider": "openrouter",
+        "id": "z-ai/glm-5.4",
+        "cost": {
+          "input": 1.2,
+          "output": 4,
+          "cacheRead": 0.22,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 131072
+      },
       "popularity": {
         "rank": 19,
         "metric": "tokens",
