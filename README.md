@@ -78,6 +78,9 @@ node tools/openrouter-cheapest.mjs --emit-pi-overlay
 node tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply
 ```
 
+Подробная пошаговая инструкция (выбор модели + площадки, проверка кто ответил):
+[`docs/pi-model-and-provider.md`](docs/pi-model-and-provider.md).
+
 Overlay кладёт в `modelOverrides.<id>.samplingParams`:
 `{"provider":{"order":["relace/fp4"],"allow_fallbacks":true}}`. Проверено, что pi
 пробрасывает это поле в тело запроса. Альтернативы без pi: суффикс `:floor`
