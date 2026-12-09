@@ -3,6 +3,8 @@
  * openrouter-cheapest.mjs — ранжирование моделей OpenRouter по реальной цене.
  *
  * Что делает:
+ *   0. Забирает Model Rankings OpenRouter (топ моделей по токенам за 7 дней):
+ *      https://openrouter.ai/api/frontend/v1/public/stats/rankings/models
  *   1. Забирает каталог моделей и тарифы с https://openrouter.ai/api/v1/models.
  *   2. Для каждой chat-модели идёт в /api/v1/models/<id>/endpoints и берёт самую
  *      выгодную площадку с учётом скидок (pricing.discount) и ступенчатых
@@ -19,7 +21,8 @@
  * Все цены в выдаче — USD за 1M токенов (prompt/completion приходят в USD/токен).
  *
  * Примеры:
- *   node tools/openrouter-cheapest.mjs                        # топ-25, обновить кэш
+ *   node tools/openrouter-cheapest.mjs                        # топ-30 по рейтингу, дешёвые сверху
+ *   node tools/openrouter-cheapest.mjs --popular-top 0        # весь каталог по цене
  *   node tools/openrouter-cheapest.mjs --limit 0              # весь список
  *   node tools/openrouter-cheapest.mjs --tools --min-context 200000
  *   node tools/openrouter-cheapest.mjs --input-share 0.8 --cache-hit 0.5
@@ -36,6 +39,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(HERE, '..');
 const MODELS_URL = 'https://openrouter.ai/api/v1/models';
+const RANKINGS_URL = 'https://openrouter.ai/api/frontend/v1/public/stats/rankings/models';
 const endpointUrl = (id) => `https://openrouter.ai/api/v1/models/${id}/endpoints`;
 const USER_AGENT = 'pi-openrouter-cheapest/1.0 (+https://pi.dev)';
 
@@ -51,6 +55,11 @@ const DEFAULTS = {
   endpointsTop: 0, // 0 = все кандидаты
   includeBatch: false, // :batch-модели недоступны в интерактивном режиме
   piOnly: false, // оставить только модели, известные каталогу pi
+  popularTop: 30, // >0: только топ-N моделей из Model Rankings OpenRouter (0 — весь каталог)
+  popularMetric: 'tokens', // tokens | requests — метрика популярности
+  popularDays: 7, // глубина истории рейтингов
+  rankings: true, // подмешивать Model Rankings
+  rankingsUrl: RANKINGS_URL,
   concurrency: 12,
   maxAgeHours: 6,
   refresh: false,
@@ -78,6 +87,12 @@ function parseArgs(argv) {
     '--cache-hit': (v) => (o.cacheHit = num(v, 'cache-hit')),
     '--min-context': (v) => (o.minContext = num(v, 'min-context')),
     '--endpoints-top': (v) => (o.endpointsTop = num(v, 'endpoints-top')),
+    '--popular-top': (v) => (o.popularTop = Math.max(0, num(v, 'popular-top'))),
+    '--popular-days': (v) => (o.popularDays = Math.max(1, num(v, 'popular-days'))),
+    '--popular-metric': (v) => {
+      if (v !== 'tokens' && v !== 'requests') throw new Error('--popular-metric: tokens | requests');
+      o.popularMetric = v;
+    },
     '--concurrency': (v) => (o.concurrency = Math.max(1, num(v, 'concurrency'))),
     '--max-age': (v) => (o.maxAgeHours = num(v, 'max-age')),
     '--timeout': (v) => (o.timeoutMs = num(v, 'timeout')),
@@ -91,6 +106,7 @@ function parseArgs(argv) {
     '--pi-only': () => (o.piOnly = true),
     '--free': () => (o.freeOnly = true),
     '--no-endpoints': () => (o.endpoints = false),
+    '--no-rankings': () => (o.rankings = false),
     '--refresh': () => (o.refresh = true),
     '--offline': () => (o.offline = true),
     '--json': () => (o.json = true),
@@ -134,6 +150,8 @@ const saveJson = (path, value) => {
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 };
 const hoursAgo = (ms) => (Date.now() - ms) / 36e5;
+/** Убирает дату релиза из permaslug: `z-ai/glm-5.4-20261202` -> `z-ai/glm-5.4`. */
+const stripDate = (s) => String(s).replace(/-\d{8}$/, '');
 const per1M = (v) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n * 1e6 : 0;
@@ -259,6 +277,7 @@ function makeRecord(m, endpoints, opts) {
   return {
     id: m.id,
     name: m.name,
+    canonicalSlug: m.canonical_slug || null,
     ...modelFlags(m.id),
     context: Math.max(eff.context || 0, m.context_length || 0),
     maxOutput: eff.maxOutput,
@@ -294,6 +313,8 @@ function rank(rows, opts) {
   let out = rows.filter((r) => r.pricing.blended != null);
   if (!opts.includeBatch) out = out.filter((r) => !r.batch);
   if (opts.piOnly) out = out.filter((r) => r.pi);
+  // топ-N по Model Rankings: только модели, реально попавшие в топ популярности
+  if (opts.popularTop > 0) out = out.filter((r) => r.popularity && r.popularity.rank <= opts.popularTop);
   if (opts.minContext > 0) out = out.filter((r) => r.context >= opts.minContext);
   if (opts.requireTools) out = out.filter((r) => r.tools);
   if (opts.requireVision) out = out.filter((r) => r.vision);
@@ -356,6 +377,81 @@ async function collectEndpoints(models, opts, warnings) {
   return { result, stats };
 }
 
+/**
+ * OpenRouter Model Rankings: дневная статистика использования.
+ * Возвращает Map<catalogId, { rank, metric, value, tokens, requests }>.
+ */
+async function collectRankings(catalog, opts, warnings) {
+  const cachePath = join(opts.outDir, '.rankings-cache.json');
+  const cached = loadJson(cachePath, { rows: [] });
+  let raw = Array.isArray(cached.rows) ? cached.rows : [];
+  const fresh = cached.savedAt && hoursAgo(cached.savedAt) < opts.maxAgeHours && raw.length;
+
+  if ((!fresh || opts.refresh) && !opts.offline) {
+    try {
+      const data = await fetchJson(opts.rankingsUrl, opts.timeoutMs);
+      raw = data?.data || [];
+      saveJson(cachePath, { savedAt: Date.now(), rows: raw });
+    } catch (err) {
+      warnings.push(`Model Rankings: ${err.message}`);
+    }
+  }
+
+  // глубина истории
+  const dates = [...new Set(raw.map((r) => r.date))].sort();
+  const keep = new Set(dates.slice(-opts.popularDays));
+  const rows = raw.filter((r) => keep.has(r.date));
+
+  const byId = new Map();
+  const byCanon = new Map();
+  for (const m of catalog) {
+    byId.set(m.id, m.id);
+    const c = m.canonical_slug;
+    if (c) for (const key of [c, stripDate(c)]) if (!byCanon.has(key)) byCanon.set(key, m.id);
+  }
+
+  const agg = new Map();
+  let unmatched = 0;
+  for (const row of rows) {
+    const id = resolveRankedId(row, { byId, byCanon });
+    if (!id) {
+      unmatched++;
+      continue;
+    }
+    const a = agg.get(id) || { tokens: 0, requests: 0 };
+    a.tokens += (Number(row.total_prompt_tokens) || 0) + (Number(row.total_completion_tokens) || 0);
+    a.requests += Number(row.count) || 0;
+    agg.set(id, a);
+  }
+
+  const metric = opts.popularMetric;
+  const listed = [...agg.entries()]
+    .map(([id, a]) => ({ id, tokens: a.tokens, requests: a.requests, value: metric === 'requests' ? a.requests : a.tokens }))
+    .sort((x, y) => y.value - x.value || x.id.localeCompare(y.id));
+
+  const out = new Map();
+  listed.forEach((row, i) => out.set(row.id, { ...row, rank: i + 1, metric }));
+  return { map: out, stats: { days: keep.size, records: rows.length, models: out.size, unmatched } };
+}
+
+/** Разбор permaslug/варианта рейтингов в id каталога OpenRouter. */
+function resolveRankedId(row, idx) {
+  const suffix = !row.variant || row.variant === 'standard' ? '' : `:${row.variant}`;
+  const bases = [row.model_permaslug, stripDate(row.model_permaslug)];
+  const candidates = [];
+  for (const base of bases) candidates.push(base + suffix, base);
+  for (const c of candidates) if (idx.byId.has(c)) return idx.byId.get(c);
+  for (const c of candidates) if (idx.byCanon.has(c)) return idx.byCanon.get(c);
+  return null;
+}
+
+function attachPopularity(records, popMap) {
+  for (const r of records) {
+    const p = popMap.get(r.id);
+    r.popularity = p ? { rank: p.rank, metric: p.metric, value: p.value, tokens: p.tokens, requests: p.requests } : null;
+  }
+}
+
 function loadPiModels(storePath) {
   const store = loadJson(storePath, null);
   const map = new Map();
@@ -387,30 +483,66 @@ const fmt = (n) => {
 const fmtK = (n) => (n ? `${Math.round(n / 1000)}K` : '—');
 const pct = (x) => `${(x * 100).toFixed(0)}%`;
 
+const fmtTokens = (n) => {
+  if (!n) return '—';
+  const [v, u] = n >= 1e12 ? [n / 1e12, 'T'] : n >= 1e9 ? [n / 1e9, 'B'] : n >= 1e6 ? [n / 1e6, 'M'] : [n / 1e3, 'K'];
+  return `${v >= 100 ? v.toFixed(0) : v.toFixed(1)}${u}`;
+};
+
+/** Колонки таблицы: при наличии популярности добавляется её ранг из Model Rankings. */
+function buildColumns(rows) {
+  const showRank = rows.some((r) => r.popularity);
+  const cols = [];
+  if (showRank) {
+    cols.push({ h: 'РАНГ', w: 4, left: false, right: true, get: (r) => (r.popularity ? `#${r.popularity.rank}` : '—') });
+  }
+  cols.push(
+    { h: '#', w: 4, left: false, right: true, get: (_r, i) => String(i + 1) },
+    { h: 'МОДЕЛЬ', w: 44, left: true, right: false, get: (r) => (r.free ? '🆓 ' : '') + r.id },
+    { h: 'ПЛОЩАДКА', w: 15, left: true, right: false, get: (r) => r.pricing.provider },
+    { h: 'ВХОД', w: 8, left: false, right: true, get: (r) => fmt(r.pricing.input) },
+    { h: 'ВЫХОД', w: 8, left: false, right: true, get: (r) => fmt(r.pricing.output) },
+    { h: 'КЭШ', w: 8, left: false, right: true, get: (r) => fmt(r.pricing.cacheRead) },
+    { h: 'СМЕШ.', w: 9, left: false, right: true, get: (r) => fmt(r.pricing.blended) },
+    { h: 'СКИДКА', w: 7, left: false, right: true, get: (r) => (r.pricing.savingsPct > 0 ? pct(r.pricing.savingsPct) : '-') },
+    { h: 'КОНТ.', w: 7, left: false, right: true, get: (r) => fmtK(r.context) },
+    { h: 'T', w: 1, left: false, right: true, get: (r) => (r.tools ? 'y' : '-') },
+  );
+  return cols;
+}
+
 function renderMarkdown(rows, meta) {
+  const cols = buildColumns(rows);
   const L = [];
-  L.push('# OpenRouter — тарифы от дешёвых к дорогим');
+  L.push(meta.popularTop > 0 ? `# OpenRouter — топ-${meta.popularTop} по Model Rankings, от дешёвых к дорогим` : '# OpenRouter — тарифы от дешёвых к дорогим');
   L.push('');
   L.push(`Сгенерировано: ${meta.generatedAt}`);
   L.push('');
+  if (meta.popularTop > 0) {
+    L.push(`Список ограничен топ-${meta.popularTop} моделей OpenRouter Model Rankings ` +
+      `(${meta.popularity.metric === 'requests' ? 'запросы' : 'токены'}, ${meta.popularity.days} дн.), затем — сортировка по цене.`);
+    L.push('');
+  }
   L.push(`Профиль расчёта: смешанная цена = ${meta.inputShare} × вход + ${(1 - meta.inputShare).toFixed(2)} × выход ` +
     `(USD за 1M токенов), доля попаданий в кэш — ${meta.cacheHit}.`);
   L.push('');
   L.push(`Тарифы площадок: ${meta.stats.fetched} свежих, ${meta.stats.fromCache} из кэша, ` +
     `${meta.stats.failed} недоступно. Каталог: ${meta.stats.catalogFrom}.`);
+  if (meta.popularity) {
+    L.push(`Model Rankings: ${meta.popularity.models} моделей за ${meta.popularity.days} дн. ` +
+      `(${meta.popularity.records} записей, не сопоставлено ${meta.popularity.unmatched}).`);
+  }
   L.push('');
-  L.push('| # | Модель | Площадка | Вход | Выход | Кэш‑чт. | **Смешанная** | Скидка | Контекст | Инстр. |');
-  L.push('|---:|---|---|---:|---:|---:|---:|---:|---:|:--:|');
+  L.push('| ' + cols.map((c) => c.h).join(' | ') + ' |');
+  L.push('|' + cols.map((c) => (c.left ? '---' : '---:')).join('|') + '|');
   rows.forEach((r, i) => {
-    const p = r.pricing;
-    L.push(
-      `| ${i + 1} | ${r.free ? '🆓 ' : ''}\`${r.id}\` | ${p.provider} | ${fmt(p.input)} | ${fmt(p.output)} | ` +
-        `${fmt(p.cacheRead)} | **${fmt(p.blended)}** | ${p.savingsPct > 0 ? pct(p.savingsPct) : '—'} | ` +
-        `${fmtK(r.context)} | ${r.tools ? '✓' : '—'} |`,
-    );
+    const cells = cols.map((c) => c.get(r, i));
+    cells[cols.findIndex((c) => c.h === 'СМЕШ.')] = `**${fmt(r.pricing.blended)}**`;
+    L.push('| ' + cells.join(' | ') + ' |');
   });
   L.push('');
   L.push('> «Скидка» — экономия относительно прайс-листа OpenRouter за счёт промо-тарифа площадки.');
+  L.push('> «РАНГ» — место модели в Model Rankings OpenRouter по объёму использования.');
   L.push('> Ступенчатые тарифы (`pricing.overrides`) и полные данные — в `openrouter-ranking.json`.');
   L.push('');
   return L.join('\n');
@@ -418,29 +550,27 @@ function renderMarkdown(rows, meta) {
 
 function renderConsole(rows, limit, meta) {
   const shown = limit > 0 ? rows.slice(0, limit) : rows;
+  const cols = buildColumns(rows);
   const L = [];
   L.push('');
-  L.push(`OpenRouter: ${rows.length} chat-моделей, отсортировано по смешанной цене (USD/1M).`);
+  if (meta.popularTop > 0) {
+    L.push(`OpenRouter Model Rankings: топ-${meta.popularTop} по ${meta.popularity.metric === 'requests' ? 'запросам' : 'токенам'} ` +
+      `(${meta.popularity.days} дн.), среди них ${rows.length} с тарифами — от дешёвых к дорогим (USD/1M).`);
+  } else {
+    L.push(`OpenRouter: ${rows.length} chat-моделей, отсортировано по смешанной цене (USD/1M).`);
+  }
   L.push(`профиль: вход ${(meta.inputShare * 100).toFixed(0)}% / выход ${((1 - meta.inputShare) * 100).toFixed(0)}%, кэш ${(meta.cacheHit * 100).toFixed(0)}%`);
   L.push('');
-  const w = [4, 44, 15, 8, 8, 8, 9, 7, 8, 1];
-  const hdr = ['#', 'МОДЕЛЬ', 'ПЛОЩАДКА', 'ВХОД', 'ВЫХОД', 'КЭШ', 'СМЕШ.', 'СКИДКА', 'КОНТ.', 'T'];
-  L.push(hdr.map((h, i) => (i <= 2 ? h.padEnd(w[i]) : h.padStart(w[i]))).join(' '));
+  L.push(cols.map((c) => (c.left ? c.h.padEnd(c.w) : c.h.padStart(c.w))).join(' '));
   shown.forEach((r, i) => {
-    const p = r.pricing;
-    const cells = [
-      String(i + 1),
-      (r.free ? '🆓 ' : '') + r.id,
-      p.provider,
-      fmt(p.input),
-      fmt(p.output),
-      fmt(p.cacheRead),
-      fmt(p.blended),
-      p.savingsPct > 0 ? pct(p.savingsPct) : '-',
-      fmtK(r.context),
-      r.tools ? 'y' : '-',
-    ];
-    L.push(cells.map((c, j) => (j <= 2 ? String(c).slice(0, w[j]).padEnd(w[j]) : String(c).padStart(w[j]))).join(' '));
+    L.push(
+      cols
+        .map((c) => {
+          const v = String(c.get(r, i));
+          return c.left ? v.slice(0, c.w).padEnd(c.w) : v.slice(0, c.w).padStart(c.w);
+        })
+        .join(' '),
+    );
   });
   if (limit > 0 && rows.length > limit) L.push(`… ещё ${rows.length - limit} (--limit 0 — все)`);
   L.push('');
@@ -464,7 +594,7 @@ async function main() {
     if (!saved) throw new Error(`--offline: нет сохранённого ранкинга ${rankingPath}`);
     rows = rank(saved.models.map((r) => rescore(structuredClone(r), opts)), opts);
     for (const r of rows) if (!('pi' in r)) r.pi = null;
-    stats = { catalogFrom: 'cache', considered: saved.models.length, ranked: rows.length, fetched: 0, fromCache: 0, failed: 0 };
+    stats = { ...(saved.stats || {}), catalogFrom: 'cache', considered: saved.models.length, ranked: rows.length };
   } else {
     let catalog;
     try {
@@ -473,7 +603,7 @@ async function main() {
       if (!saved) throw err;
       warnings.push(`каталог моделей недоступен (${err.message}); отдаю сохранённый ранкинг`);
       rows = rank(saved.models.map((r) => rescore(structuredClone(r), opts)), opts);
-      stats = { catalogFrom: 'cache', considered: saved.models.length, ranked: rows.length, fetched: 0, fromCache: 0, failed: 0 };
+      stats = { ...(saved.stats || {}), catalogFrom: 'cache', considered: saved.models.length, ranked: rows.length };
       finish(rows, stats, warnings, opts, rankingPath);
       return;
     }
@@ -484,8 +614,17 @@ async function main() {
     const records = chat.map((m) => makeRecord(m, result.get(m.id), opts));
     const piMap = loadPiModels(opts.piStore);
     for (const r of records) r.pi = piMap.get(`openrouter/${r.id}`) || null;
+
+    let popStats = null;
+    if (opts.rankings) {
+      const { map, stats: rStats } = await collectRankings(catalog, opts, warnings);
+      attachPopularity(records, map);
+      popStats = rStats;
+    }
+
     rows = rank(records, opts);
     stats = { catalogFrom: 'network', considered: records.length, ranked: rows.length, ...epStats };
+    if (popStats) stats.popularity = popStats;
   }
 
   finish(rows, stats, warnings, opts, rankingPath);
@@ -508,27 +647,34 @@ function finish(rows, stats, warnings, opts, rankingPath) {
       includeBatch: opts.includeBatch,
       piOnly: opts.piOnly,
       endpoints: opts.endpoints,
+      popularTop: opts.popularTop,
+      popularMetric: opts.popularMetric,
+      popularDays: opts.popularDays,
     },
     stats,
     models: rows,
   };
 
   saveJson(rankingPath, ranking);
+  const meta = {
+    generatedAt: ranking.generatedAt,
+    inputShare: opts.inputShare,
+    cacheHit: opts.cacheHit,
+    popularTop: opts.popularTop,
+    stats,
+    popularity:
+      stats.popularity ||
+      (opts.popularTop > 0
+        ? { days: opts.popularDays, records: 0, models: rows.length, unmatched: 0, metric: opts.popularMetric }
+        : null),
+  };
   const mdPath = join(dirname(rankingPath), 'RANKING.md');
-  writeFileSync(
-    mdPath,
-    renderMarkdown(rows, {
-      generatedAt: ranking.generatedAt,
-      inputShare: opts.inputShare,
-      cacheHit: opts.cacheHit,
-      stats,
-    }),
-  );
+  writeFileSync(mdPath, renderMarkdown(rows, meta));
 
   if (opts.json) {
     process.stdout.write(JSON.stringify(ranking) + '\n');
   } else if (!opts.quiet) {
-    process.stdout.write(renderConsole(rows, opts.limit, opts));
+    process.stdout.write(renderConsole(rows, opts.limit, meta));
     process.stdout.write(`Сохранено: ${mdPath}\n           ${rankingPath}\n`);
     if (warnings.length) process.stdout.write(`Предупреждений: ${warnings.length} — ${warnings[0]}\n`);
   }

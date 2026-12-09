@@ -22,6 +22,9 @@ const SCRIPT_REL = join('tools', 'openrouter-cheapest.mjs');
 const RANKING_REL = join('tools', 'out', 'openrouter-ranking.json');
 const STALE_HOURS = 6;
 const DEFAULT_TOP_N = 20;
+/** Как собирать ранкинг: топ-N OpenRouter Model Rankings, затем сортировка по цене. */
+const POPULAR_TOP = 30;
+const REFRESH_ARGS = ['--popular-top', String(POPULAR_TOP)];
 const STATUS_KEY = 'cheapest-model';
 
 interface RankingRow {
@@ -50,7 +53,7 @@ interface RankingRow {
 interface Ranking {
   path: string;
   generatedAt: string;
-  params: Record<string, unknown>;
+  params: { popularTop?: number; [key: string]: unknown };
   stats: Record<string, unknown>;
   models: RankingRow[];
 }
@@ -111,7 +114,7 @@ function labelFor(row: RankingRow, index: number): string {
   return parts.join(' ');
 }
 
-async function runScript(pi: ExtensionAPI, ctx: ExtensionContext, extraArgs: string[] = []): Promise<Ranking | null> {
+async function runScript(pi: ExtensionAPI, ctx: ExtensionContext, extraArgs: string[] = REFRESH_ARGS): Promise<Ranking | null> {
   const script = locate(ctx, SCRIPT_REL);
   if (!script) {
     ctx.ui.notify(`Не найден ${SCRIPT_REL} — запусти из корня проекта`, 'error');
@@ -157,9 +160,10 @@ export default function (pi: ExtensionAPI) {
       const n = Number.isFinite(requested) && requested > 0 ? requested : DEFAULT_TOP_N;
 
       let ranking = readRanking(ctx);
-      if (!ranking) {
-        ctx.ui.notify('Ранкинг не найден — собираю тарифы OpenRouter…', 'info');
-        ranking = await runScript(pi, ctx);
+      // пересобираем, если ранкинга нет или он собран без ограничения по Model Rankings
+      if (!ranking || ranking.params?.popularTop !== POPULAR_TOP) {
+        ctx.ui.notify(`Собираю топ-${POPULAR_TOP} OpenRouter Model Rankings и цены…`, 'info');
+        ranking = (await runScript(pi, ctx)) ?? ranking;
       }
       if (!ranking) return;
 
@@ -190,7 +194,7 @@ export default function (pi: ExtensionAPI) {
   pi.registerCommand('cheap-refresh', {
     description: 'Пересобрать ранкинг тарифов OpenRouter (форс-обновление)',
     handler: async (_args, ctx) => {
-      const ranking = await runScript(pi, ctx, ['--refresh']);
+      const ranking = await runScript(pi, ctx, ['--refresh', ...REFRESH_ARGS]);
       if (!ranking) return;
       const cheapest = ranking.models.find((r) => r.pi);
       safe(() =>
@@ -210,10 +214,16 @@ export default function (pi: ExtensionAPI) {
     let ranking = readRanking(ctx);
     if (!ranking) return;
 
-    if (ageHours(ranking.generatedAt) > STALE_HOURS) {
-      ctx.ui.notify('Тарифы OpenRouter устарели — обновляю в фоне (или /cheap-refresh)', 'info');
+    const wrongShape = ranking.params?.popularTop !== POPULAR_TOP;
+    if (wrongShape || ageHours(ranking.generatedAt) > STALE_HOURS) {
+      ctx.ui.notify(
+        wrongShape
+          ? `Ранкинг собран не по Model Rankings — пересобираю топ-${POPULAR_TOP} в фоне (или /cheap-refresh)`
+          : 'Тарифы OpenRouter устарели — обновляю в фоне (или /cheap-refresh)',
+        'info',
+      );
       // не блокируем старт сессии; UI-вызовы защищены от устаревшего ctx
-      void runScript(pi, ctx, ['--refresh']).then((fresh) => {
+      void runScript(pi, ctx, ['--refresh', ...REFRESH_ARGS]).then((fresh) => {
         const cheapest = fresh?.models.find((r) => r.pi);
         if (!cheapest) return;
         safe(() => ctx.ui.setStatus(STATUS_KEY, `💸 ${cheapest.id} $${fmtPrice(cheapest.pricing.blended)}/1M · /cheap`));

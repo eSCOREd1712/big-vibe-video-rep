@@ -46,21 +46,27 @@ src/components/
 
 ## Самые дешёвые модели OpenRouter
 
-Скрипт `tools/openrouter-cheapest.mjs` собирает тарифы OpenRouter, учитывает
-скидки площадок (`pricing.discount`) и ступенчатые тарифы (`pricing.overrides`),
-считает смешанную цену за 1M токенов и складывает ранкинг от дешёвых к дорогим:
+Скрипт `tools/openrouter-cheapest.mjs` берёт **Model Rankings** OpenRouter
+(реально используемые модели, по токенам за 7 дней), среди топовых моделей считает
+тарифы со скидками площадок (`pricing.discount`) и ступенями (`pricing.overrides`)
+и сортирует их от самой дешёвой к самой дорогой:
 
 ```bash
-npm run cheap                       # топ-25 в консоль + обновить файлы
-node tools/openrouter-cheapest.mjs --limit 0       # весь список
+npm run cheap                                      # топ-30 по рейтингу, дешёвые сверху
+node tools/openrouter-cheapest.mjs --popular-top 50
+node tools/openrouter-cheapest.mjs --popular-metric requests
+node tools/openrouter-cheapest.mjs --popular-top 0 --limit 0   # весь каталог по цене
 node tools/openrouter-cheapest.mjs --pi-only --tools --min-context 200000
 node tools/openrouter-cheapest.mjs --offline       # без сети, из сохранённого ранкинга
-node tools/openrouter-cheapest.mjs --refresh       # форс-обновление тарифов
+node tools/openrouter-cheapest.mjs --refresh       # форс-обновление тарифов и рейтинга
 ```
+
+Колонка `РАНГ` — место модели в Model Rankings OpenRouter, `СМЕШ.` — смешанная цена
+за 1M токенов (вход/выход со скидкой); ступени `pricing.overrides` — в JSON.
 
 Результаты (сохраняются и переживают новые запросы):
 
-- `tools/out/RANKING.md` — таблица от дешёвого к дорогому;
+- `tools/out/RANKING.md` — топ по рейтингу, от дешёвого к дорогому;
 - `tools/out/openrouter-ranking.json` — тот же ранкинг машинночитаемо;
 - `tools/out/.endpoints-cache.json` — кэш тарифов площадок (TTL 6 ч, в git не хранится).
 
