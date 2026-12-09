@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T15:00:33.952Z",
+  "generatedAt": "2026-12-09T15:10:00.154Z",
   "source": "https://openrouter.ai/api/v1/models",
   "params": {
     "inputShare": 0.75,
@@ -888,12 +888,12 @@
         "cacheWrite": 0,
         "tiers": [],
         "discount": 0.3,
-        "savingsPct": 0.125,
+        "savingsPct": 0,
         "blended": 0.22968749999999996,
         "list": {
-          "input": 0.15,
-          "output": 0.6,
-          "cacheRead": 0.015,
+          "input": 0.075,
+          "output": 0.3,
+          "cacheRead": 0.0075,
           "cacheWrite": 0,
           "tiers": [
             {
@@ -911,7 +911,7 @@
               "cacheWrite": 0
             }
           ],
-          "blended": 0.26249999999999996
+          "blended": 0.13124999999999998
         }
       },
       "pi": {
@@ -1250,12 +1250,12 @@
         "savingsPct": 0,
         "blended": 1.0127350000000002,
         "list": {
-          "input": 0.83838,
-          "output": 1.5358,
+          "input": 0.82824,
+          "output": 1.5499,
           "cacheRead": 0.19999999999999998,
           "cacheWrite": 0,
           "tiers": [],
-          "blended": 1.0127350000000002
+          "blended": 1.008655
         }
       },
       "pi": {
