@@ -32,7 +32,7 @@
  * Переменная окружения OPENROUTER_API_KEY не обязательна, но повышает лимиты.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,6 +55,8 @@ const DEFAULTS = {
   endpointsTop: 0, // 0 = все кандидаты
   includeBatch: false, // :batch-модели недоступны в интерактивном режиме
   piOnly: false, // оставить только модели, известные каталогу pi
+  emitPiOverlay: false, // записать overlay models.json с привязкой к дешёвой площадке
+  piApply: false, // вмерджить overlay в .pi/agent/models.json (с бэкапом)
   popularTop: 30, // >0: только топ-N моделей из Model Rankings OpenRouter (0 — весь каталог)
   popularMetric: 'tokens', // tokens | requests — метрика популярности
   popularDays: 7, // глубина истории рейтингов
@@ -107,6 +109,8 @@ function parseArgs(argv) {
     '--free': () => (o.freeOnly = true),
     '--no-endpoints': () => (o.endpoints = false),
     '--no-rankings': () => (o.rankings = false),
+    '--emit-pi-overlay': () => (o.emitPiOverlay = true),
+    '--pi-apply': () => ((o.emitPiOverlay = true), (o.piApply = true)),
     '--refresh': () => (o.refresh = true),
     '--offline': () => (o.offline = true),
     '--json': () => (o.json = true),
@@ -216,8 +220,12 @@ function bestEndpoint(endpoints, opts) {
   let best = null;
   for (const e of live) {
     const p = e.pricing;
+    const tag = e.tag || null;
     const cand = {
       provider: e.provider_name || e.name || 'unknown',
+      // slug для provider.order/only/getProvider: базовый провайдер (`relace`, `wafer`)
+      providerSlug: tag ? tag.split('/')[0] : null,
+      providerTag: tag,
       discount: Number(p.discount) || 0,
       input: per1M(p.prompt),
       output: per1M(p.completion),
@@ -262,6 +270,8 @@ function makeRecord(m, endpoints, opts) {
   const best = opts.endpoints ? bestEndpoint(endpoints, opts) : null;
   const eff = best ?? {
     provider: m.top_provider?.name || 'OpenRouter',
+    providerSlug: null,
+    providerTag: null,
     discount: 0,
     input: list.input,
     output: list.output,
@@ -287,6 +297,8 @@ function makeRecord(m, endpoints, opts) {
     free: eff.input === 0 && eff.output === 0,
     pricing: {
       provider: eff.provider,
+      providerSlug: eff.providerSlug,
+      providerTag: eff.providerTag,
       input: eff.input,
       output: eff.output,
       cacheRead: eff.cacheRead,
@@ -452,6 +464,38 @@ function attachPopularity(records, popMap) {
   }
 }
 
+/**
+ * Overlay для pi: закрепляет каждую модель за найденной дешёвой площадкой
+ * через provider.order — иначе OpenRouter сам выбирает провайдера по цене/скорости/надёжности.
+ */
+function buildPiOverlay(rows) {
+  const overrides = {};
+  for (const r of rows) {
+    if (!r.pi) continue;
+    const tag = r.pricing.providerTag || r.pricing.providerSlug;
+    if (!tag) continue;
+    overrides[r.id] = {
+      samplingParams: { provider: { order: [tag], allow_fallbacks: true } },
+    };
+  }
+  return {
+    $schema: 'https://pi.dev/schemas/models.schema.json',
+    providers: { openrouter: { modelOverrides: overrides } },
+  };
+}
+
+/** Вмерджить overlay в models.json pi, сохранив остальные провайдеры (бэкап рядом). */
+function applyPiOverlay(overlay, opts) {
+  const modelsPath = join(dirname(opts.piStore), 'models.json');
+  const current = loadJson(modelsPath, {}) || {};
+  if (existsSync(modelsPath)) copyFileSync(modelsPath, `${modelsPath}.bak`);
+  current.providers = current.providers || {};
+  const or = (current.providers.openrouter = current.providers.openrouter || {});
+  or.modelOverrides = { ...(or.modelOverrides || {}), ...overlay.providers.openrouter.modelOverrides };
+  saveJson(modelsPath, current);
+  return { modelsPath, backupPath: `${modelsPath}.bak` };
+}
+
 function loadPiModels(storePath) {
   const store = loadJson(storePath, null);
   const map = new Map();
@@ -543,6 +587,7 @@ function renderMarkdown(rows, meta) {
   L.push('');
   L.push('> «Скидка» — экономия относительно прайс-листа OpenRouter за счёт промо-тарифа площадки.');
   L.push('> «РАНГ» — место модели в Model Rankings OpenRouter по объёму использования.');
+  L.push('> Площадка — та, к которой приводит OpenRouter `provider.sort`/`:floor`; slug для закрепления — в JSON (`pricing.providerTag`).');
   L.push('> Ступенчатые тарифы (`pricing.overrides`) и полные данные — в `openrouter-ranking.json`.');
   L.push('');
   return L.join('\n');
@@ -671,11 +716,25 @@ function finish(rows, stats, warnings, opts, rankingPath) {
   const mdPath = join(dirname(rankingPath), 'RANKING.md');
   writeFileSync(mdPath, renderMarkdown(rows, meta));
 
+  let overlay = null;
+  let overlayPaths = null;
+  if (opts.emitPiOverlay) {
+    overlay = buildPiOverlay(rows);
+    meta.overlayPath = join(dirname(rankingPath), 'pi-models-overlay.json');
+    saveJson(meta.overlayPath, overlay);
+    if (opts.piApply) overlayPaths = applyPiOverlay(overlay, opts);
+  }
+
   if (opts.json) {
     process.stdout.write(JSON.stringify(ranking) + '\n');
   } else if (!opts.quiet) {
     process.stdout.write(renderConsole(rows, opts.limit, meta));
     process.stdout.write(`Сохранено: ${mdPath}\n           ${rankingPath}\n`);
+    if (meta.overlayPath) {
+      process.stdout.write(`Overlay:  ${meta.overlayPath} (${Object.keys(overlay.providers.openrouter.modelOverrides).length} моделей)\n`);
+      if (overlayPaths) process.stdout.write(`Применён: ${overlayPaths.modelsPath} (бэкап: ${overlayPaths.backupPath})\n`);
+      else process.stdout.write('  (применить: --pi-apply — закрепит provider.order в .pi/agent/models.json)\n');
+    }
     if (warnings.length) process.stdout.write(`Предупреждений: ${warnings.length} — ${warnings[0]}\n`);
   }
 }

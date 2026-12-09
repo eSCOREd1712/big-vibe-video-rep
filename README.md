@@ -64,6 +64,26 @@ node tools/openrouter-cheapest.mjs --refresh       # форс-обновлени
 Колонка `РАНГ` — место модели в Model Rankings OpenRouter, `СМЕШ.` — смешанная цена
 за 1M токенов (вход/выход со скидкой); ступени `pricing.overrides` — в JSON.
 
+### Гарантировать ли скидочную площадку?
+
+Нет: по одному model ID OpenRouter **сам** выбирает провайдера (default routing —
+эффективная цена + скорость + задержка + надёжность), поэтому дешёвый эндпоинт
+может не достаться. Скрипт показывает, кто именно дешевле (`pricing.providerTag`,
+например `relace/fp4`), а закрепить площадку можно так:
+
+```bash
+# сгенерировать overlay: provider.order = самая дешёвая площадка каждой модели
+node tools/openrouter-cheapest.mjs --emit-pi-overlay
+# вмерджить в .pi/agent/models.json (бэкап: models.json.bak)
+node tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply
+```
+
+Overlay кладёт в `modelOverrides.<id>.samplingParams`:
+`{"provider":{"order":["relace/fp4"],"allow_fallbacks":true}}`. Проверено, что pi
+пробрасывает это поле в тело запроса. Альтернативы без pi: суффикс `:floor`
+(сортировка по цене) или `provider` вручную: `{ "sort": "price" }`,
+`{ "only": ["relace/fp4"] }`, `{ "allow_fallbacks": false }`, `{ "max_price": {...} }`.
+
 Результаты (сохраняются и переживают новые запросы):
 
 - `tools/out/RANKING.md` — топ по рейтингу, от дешёвого к дорогому;

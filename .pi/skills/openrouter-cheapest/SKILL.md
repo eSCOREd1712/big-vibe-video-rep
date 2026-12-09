@@ -42,6 +42,23 @@ description: Показать топ моделей OpenRouter Model Rankings и
    (выбор стрелками) или `/cheap-refresh`. При старте сессии расширение
    `cheapest-model` само подсказывает в статусе самую дешёвую модель.
 
+## Скидочная площадка не гарантирована
+
+OpenRouter по умолчанию сам выбирает провайдера (эффективная цена + скорость +
+надёжность), поэтому при выборе модели по ID дешёвый эндпоинт может не достаться.
+Скрипт показывает, кто дешевле, в поле `pricing.providerTag` (например `relace/fp4`).
+Чтобы закрепить площадку в pi:
+
+```bash
+node tools/openrouter-cheapest.mjs --emit-pi-overlay           # tools/out/pi-models-overlay.json
+node tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply # в .pi/agent/models.json (+ .bak)
+```
+
+Overlay пишет `modelOverrides.<id>.samplingParams.provider = { order: ["<providerTag>"], allow_fallbacks: true }`.
+Вне pi то же самое делается суффиксом `:floor`, `provider.sort: "price"` или `provider.only/order`.
+Всегда сверяйся с `uptime_last_30m`/`status` площадки: дешёвый fp4-эндпоинт может быть менее стабильным —
+тогда оставь `allow_fallbacks: true` (или увеличь `--popular-top` набор).
+
 ## Правила
 
 - Не выдумывай цены и места в рейтинге: бери только из вывода скрипта.
