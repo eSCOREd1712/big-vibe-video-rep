@@ -1,2 +1,4 @@
-.pi/agent/
+node_modules/
+dist/
 .DS_Store
+.pi/agent/

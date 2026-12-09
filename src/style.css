@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* Тема: единственный шрифт проекта — Inter (подключён в index.html). */
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---------- Базовые стили страницы ---------- */
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background-image: linear-gradient(
+    to bottom right,
+    var(--color-slate-900),
+    var(--color-slate-800),
+    var(--color-slate-900)
+  );
+}
+
+/* ---------- Анимация появления задачи ---------- */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.task-enter {
+  animation: pop-in 200ms ease-out;
+}
+
+/* ---------- Круглый чекбокс с галочкой ---------- */
+.todo-check:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-8'/%3E%3C/svg%3E");
+  background-size: 80%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
