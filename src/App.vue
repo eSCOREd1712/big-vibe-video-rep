@@ -11,7 +11,7 @@ const { tasks, filter, filters, activeCount, doneCount, counts, visibleTasks, ad
 
 const subtitle = computed(() => {
   const total = tasks.value.length;
-  if (total === 0) return '1234 Пока пусто — добавьте первую задачу';
+  if (total === 0) return 'Пока пусто — добавьте первую задачу';
   return `${total} ${plural(total, 'задача', 'задачи', 'задач')}, выполнено ${doneCount.value}`;
 });
 
