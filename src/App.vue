@@ -16,7 +16,7 @@ const subtitle = computed(() => {
 });
 
 const emptyMessage = computed(() =>
-  tasks.value.length === 0 ? 'Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
+  tasks.value.length === 0 ? '12333 Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
 );
 </script>
 
