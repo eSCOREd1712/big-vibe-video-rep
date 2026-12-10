@@ -24,13 +24,17 @@ npm run dev:frontend     # SPA на http://localhost:3000, /api проксиру
 `node:sqlite` в Node 26 пишет warning «experimental» — это нормально.
 
 ## Как запущен на бою
-**Сервер hshp:** `37.46.18.79`, SSH порт 22, пользователь `root`, ключ `~/.ssh/id_ed25519`.
+**Сервер hshp:** IP, SSH-пользователь/порт/ключ и домен проекта — в **`.env`** в корне проекта
+(IP адрес и домен живут только там; агенту знать их не нужно — деплой настроен на уровне конфигурации:
+`deploy.sh` и docker compose читают `.env` сами).
 
 - **Один docker-образ** `big-vibe-video` (Dockerfile): внутри Node-сервер,
   который `/api/*` отдаёт сам, а всё остальное — собранный фронтенд (SPA-fallback на index.html).
 - Контейнер слушает `:3000` (expose, наружу НЕ публикуется). Наружу торчит только **nginx-proxy**
   (порты 80/443, TLS Let's Encrypt) — стек `deploy/nginx-proxy/` на сервере в `/opt/nginx-proxy`.
-- Домен `big-vibe.work.gd` → 37.46.18.79, `VIRTUAL_HOST=big-vibe.work.gd`, `VIRTUAL_PORT=3000`.
+- Домен из `.env` (`DOMAIN`) указывает на IP из `.env` (`HOST_IP`); в docker-compose
+  домен подставляется из `.env`: `VIRTUAL_HOST=${DOMAIN}` (значения — при деплое).
+  `VIRTUAL_PORT=3000`.
 - **SQLite как volume**: `todo-data` → `/app/data` (docker-compose, сервис `web`).
   База переживает пересоздание контейнера.
 - systemd-сервисы: `nginx-proxy.service`, `big-vibe-video.service` (зависит от прокси, Restart=on-failure) —
@@ -47,16 +51,16 @@ npm run dev:frontend     # SPA на http://localhost:3000, /api проксиру
 ./deploy.sh          # или: npm run deploy
 ```
 Скрипт: синхронизирует исходники на сервер (без node_modules, dist, .git, .pi, apps/backend/data),
-собирает образ, `docker compose up -d --build`, обновляет systemd-юниты (сначала прокси,
+собирает образ, `docker compose up -d --build` (домен и IP берутся из `.env`), обновляет systemd-юниты (сначала прокси,
 затем приложение — сеть nginx-proxy создаётся прокси), ждёт и проверяет
-`https://big-vibe.work.gd/` и `/api/health` (HTTP 200).
+прод-URL из `.env` и `/api/health` (HTTP 200).
 
 Важно: не синхронизировать/не затирать `apps/backend/data` — на бою БД в volume,
 этот путь исключён из rsync.
 
 ## Полезные команды на сервере
 ```bash
-ssh root@37.46.18.79
+# IP, домен и SSH-данные — в .env проекта
 docker logs -f big-vibe-video            # логи приложения
 docker exec -it big-vibe-video node -e "..."   # внутрь контейнера
 systemctl restart big-vibe-video nginx-proxy

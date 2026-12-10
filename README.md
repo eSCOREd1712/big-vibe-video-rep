@@ -3,7 +3,7 @@
 Todo-лист: **Vue 3 + Vite + Tailwind CSS 4** (frontend) и **Node + SQLite** (backend, без зависимостей).
 Локально запускаются раздельно (нативный Node), на бою — один docker-образ за nginx-proxy с TLS:
 
-**https://big-vibe.work.gd**
+**прод-URL из `.env`**
 
 ## Локальный запуск
 
@@ -70,7 +70,7 @@ docker-compose.yml          бою: volume todo-data для SQLite, VIRTUAL_HOST
 | DELETE | `/api/tasks/:id` | удалить задачу |
 | DELETE | `/api/tasks?done=true` | удалить все выполненные |
 
-## Бой (сервер hshp, 37.46.18.79)
+## Бой (сервер hshp, IP из `.env`)
 
 - один docker-образ `big-vibe-video`: внутри Node-сервер — `/api/*` это API,
   всё остальное раздаёт собранный фронтенд (SPA-fallback на index.html);

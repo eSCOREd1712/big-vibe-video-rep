@@ -11,11 +11,11 @@ services:
     networks:
       - nginx-proxy
     environment:
-      - VIRTUAL_HOST=big-vibe.work.gd
+      - VIRTUAL_HOST=${DOMAIN}
       - VIRTUAL_PORT=3000
       # letsencrypt-компаньон запросит сертификат для этого домена:
-      - LETSENCRYPT_HOST=big-vibe.work.gd
-      - LETSENCRYPT_EMAIL=admin@big-vibe.work.gd
+      - LETSENCRYPT_HOST=${DOMAIN}
+      - LETSENCRYPT_EMAIL=admin@${DOMAIN}
     # SQLite-база переживает пересоздание контейнера
     volumes:
       - todo-data:/app/data

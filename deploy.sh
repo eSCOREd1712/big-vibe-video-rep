@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
 # deploy.sh — запуск из корня проекта на локальном ПК.
-# Подключается к серверу hshp (37.46.18.79), отправляет исходники,
+# Подключается к серверу hshp (IP/домен — в .env), отправляет исходники,
 # разворачивает стек nginx-proxy + nginx-proxy-letsencrypt,
 # собирает проект и запускает его через docker compose с VIRTUAL_HOST.
-# Приложение доступно по https://big-vibe.work.gd (Let's Encrypt).
+# Приложение доступно по прод-URL из .env (TLS Let's Encrypt).
 set -euo pipefail
 
-HOST="37.46.18.79"
-USER="root"
-PORT="22"
-SSH_KEY="$HOME/.ssh/id_ed25519"
+PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
+
+# IP, домен и SSH-параметры — в .env проекта (не в документации и не в git)
+ENV_FILE="$PROJECT_ROOT/.env"
+if [ ! -f "$ENV_FILE" ]; then
+  echo "нет $ENV_FILE — скопируйте .env.example в .env и заполните" >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+set -a; source "$ENV_FILE"; set +a
+HOST="$HOST_IP"
+USER="$SSH_USER"
+PORT="$SSH_PORT"
+SSH_KEY="$SSH_KEY"
 PROJECT_REMOTE_DIR="/opt/big-vibe-video"
 PROXY_REMOTE_DIR="/opt/nginx-proxy"
-PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 log() { echo ">>> $*"; }
 
@@ -23,6 +32,11 @@ fi
 
 if [ ! -f "$SSH_KEY" ]; then
   echo "SSH-ключ не найден: $SSH_KEY" >&2
+  exit 1
+fi
+
+if [ -z "${HOST_IP:-}" ] || [ -z "${DOMAIN:-}" ]; then
+  echo "в .env должны быть HOST_IP и DOMAIN" >&2
   exit 1
 fi
 
@@ -71,7 +85,7 @@ rsync -az --delete -e "ssh -i $SSH_KEY -p $PORT" \
   "${RSYNC_EXCLUDES[@]}" \
   "$PROJECT_ROOT/" "$USER@$HOST:$PROJECT_REMOTE_DIR/"
 
-log "5. сборка и запуск приложения (через docker compose, VIRTUAL_HOST=big-vibe.work.gd)"
+log "5. сборка и запуск приложения (через docker compose, VIRTUAL_HOST из .env)"
 ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "cd $PROJECT_REMOTE_DIR && docker compose up -d --build"
 
 log "6. установка systemd-сервисов (автозапуск вместе с сервером)"
@@ -96,16 +110,16 @@ ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "systemctl restart big-vibe-video"
 sleep 4
 
 # с несколькими попытками: прокси мог ещё перезагружаться
-log "7. проверка HTTPS: https://big-vibe.work.gd/"
+log "7. проверка HTTPS: https://$DOMAIN/"
 HTTP_CODE=""
 for i in $(seq 1 6); do
-  HTTP_CODE=$(ssh -o BatchMode=yes -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://big-vibe.work.gd/ --max-time 15 --insecure" || true)
+  HTTP_CODE=$(ssh -o BatchMode=yes -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://$DOMAIN/ --max-time 15 --insecure" || true)
   [ "$HTTP_CODE" = "200" ] && break
   sleep 5
 done
-API_CODE=$(ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://big-vibe.work.gd/api/health --max-time 15 --insecure" || true)
+API_CODE=$(ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://$DOMAIN/api/health --max-time 15 --insecure" || true)
 if [ "$HTTP_CODE" = "200" ]; then
-  echo "ГОТОВО: приложение развёрнуто на https://big-vibe.work.gd (HTTP $HTTP_CODE, API $API_CODE)"
+  echo "ГОТОВО: приложение развёрнуто на https://$DOMAIN (HTTP $HTTP_CODE, API $API_CODE)"
 else
   echo "ОШИБКА: приложение не отвечает по HTTPS (HTTP $HTTP_CODE)" >&2
   exit 1
