@@ -10,19 +10,19 @@ description: Показать топ моделей OpenRouter Model Rankings и
 дешёвой к дорогой. Так в выдаче не оказываются случайные малоизвестные модели —
 только популярные, но самые выгодные.
 
-Всё делает скрипт `tools/openrouter-cheapest.mjs`:
+Всё делает общий скрипт `~/.pi/tools/openrouter-cheapest.mjs` (работает из любой папки):
 
 - каталог и тарифы площадок — `/api/v1/models` и `/api/v1/models/<id>/endpoints`
   (цена уже со скидкой `pricing.discount`, учитываются ступени `pricing.overrides`);
 - рейтинг использования — `/api/frontend/v1/public/stats/rankings/models`;
-- результат: `tools/out/RANKING.md` и `tools/out/openrouter-ranking.json`.
+- результат: `~/.pi/tools/out/RANKING.md` и `~/.pi/tools/out/openrouter-ranking.json`.
 
 ## Как отвечать
 
-1. Запусти из корня проекта (по умолчанию — топ-30 по рейтингу):
+1. Запусти (из любой папки; по умолчанию — топ-30 по рейтингу):
 
    ```bash
-   node tools/openrouter-cheapest.mjs --popular-top 30 --limit 30
+   node ~/.pi/tools/openrouter-cheapest.mjs --popular-top 30 --limit 30
    ```
 
    Полезно: `--popular-top 50` (шире), `--popular-metric requests` (по запросам, а не токенам),
@@ -50,8 +50,8 @@ OpenRouter по умолчанию сам выбирает провайдера 
 Чтобы закрепить площадку в pi:
 
 ```bash
-node tools/openrouter-cheapest.mjs --emit-pi-overlay           # tools/out/pi-models-overlay.json
-node tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply # в .pi/agent/models.json (+ .bak)
+node ~/.pi/tools/openrouter-cheapest.mjs --emit-pi-overlay           # ~/.pi/tools/out/pi-models-overlay.json
+node ~/.pi/tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply # в ~/.pi/agent/models.json (+ .bak)
 ```
 
 Overlay пишет `modelOverrides.<id>.samplingParams.provider = { order: ["<providerTag>"], allow_fallbacks: true }`.

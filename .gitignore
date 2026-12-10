@@ -1,6 +1,9 @@
-node_modules/
 dist/
-.DS_Store
+node_modules/
 .pi/agent/
+.pi/agent-backup/
 tools/out/.endpoints-cache.json
 tools/out/.rankings-cache.json
+*.bak-project-local
+tools/out/price-watch.log
+.DS_Store

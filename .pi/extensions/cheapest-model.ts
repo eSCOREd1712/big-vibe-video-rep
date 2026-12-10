@@ -58,14 +58,19 @@ interface Ranking {
   models: RankingRow[];
 }
 
-/** Корни проекта: текущий cwd и родитель каталога pi (`.pi/agent` → корень). */
+/**
+ * Корни поиска: сначала глобальный корень pi (`.pi/agent` → `~/.pi`), затем cwd.
+ * Глобальный `~/.pi/tools/openrouter-cheapest.mjs` — канонический, поэтому он
+ * выигрывает у устаревших копий внутри проектов.
+ */
 function projectRoots(ctx: ExtensionContext): string[] {
-  const roots = [ctx.cwd];
+  const roots: string[] = [];
   try {
     roots.push(dirname(getAgentDir()));
   } catch {
     /* getAgentDir недоступен — обойдёмся cwd */
   }
+  roots.push(ctx.cwd);
   return [...new Set(roots)];
 }
 
@@ -117,7 +122,7 @@ function labelFor(row: RankingRow, index: number): string {
 async function runScript(pi: ExtensionAPI, ctx: ExtensionContext, extraArgs: string[] = REFRESH_ARGS): Promise<Ranking | null> {
   const script = locate(ctx, SCRIPT_REL);
   if (!script) {
-    ctx.ui.notify(`Не найден ${SCRIPT_REL} — запусти из корня проекта`, 'error');
+    ctx.ui.notify(`Не найден ${SCRIPT_REL} — ожидается ~/.pi/tools/openrouter-cheapest.mjs`, 'error');
     return null;
   }
   safe(() => ctx.ui.setStatus(STATUS_KEY, 'обновляю тарифы OpenRouter…'));

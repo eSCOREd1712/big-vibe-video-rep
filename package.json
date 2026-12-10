@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "cheap": "node tools/openrouter-cheapest.mjs",
-    "cheap:link": "mkdir -p .pi/agent/extensions .pi/agent/skills && ln -sfn ../../extensions/cheapest-model.ts .pi/agent/extensions/cheapest-model.ts && ln -sfn ../../skills/openrouter-cheapest .pi/agent/skills/openrouter-cheapest"
+    "cheap:link": "mkdir -p ~/.pi/agent/extensions ~/.pi/agent/skills && ln -sfn $PWD/.pi/extensions/cheapest-model.ts ~/.pi/agent/extensions/cheapest-model.ts && ln -sfn $PWD/.pi/skills/openrouter-cheapest ~/.pi/agent/skills/openrouter-cheapest && echo 'скилл и расширение подключены глобально (~/.pi/agent)'"
   },
   "dependencies": {
     "vue": "^3.5.47"
