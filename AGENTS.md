@@ -63,6 +63,12 @@ systemctl restart big-vibe-video nginx-proxy
 docker volume inspect big-vibe-video_todo-data
 ```
 
+## Тестирование
+Jest 30: unit (`tests/unit/`) + e2e через HTTP API (`tests/e2e/`, свой backend на :4100 с временной БД).
+- `npm test` — весь набор (после каждого функционала и перед деплоем)
+- `npm run test:unit` / `npm run test:e2e`
+Подробно: как писать и запускать — **docs/testing.md** (обязательно прочитать перед созданием тестов).
+
 ## API
 - `GET /api/health` — живость
 - `GET|POST /api/tasks` — список / создать `{text}`

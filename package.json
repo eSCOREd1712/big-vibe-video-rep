@@ -11,7 +11,20 @@
     "start:backend": "npm start --prefix apps/backend",
     "cheap": "node tools/openrouter-cheapest.mjs",
     "cheap:link": "mkdir -p ~/.pi/agent/extensions ~/.pi/agent/skills && ln -sfn $PWD/.pi/extensions/cheapest-model.ts ~/.pi/agent/extensions/cheapest-model.ts && ln -sfn $PWD/.pi/skills/openrouter-cheapest ~/.pi/agent/skills/openrouter-cheapest && echo 'скилл и расширение подключены глобально (~/.pi/agent)'",
-    "deploy": "./deploy.sh"
+    "deploy": "./deploy.sh",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
+    "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand tests/unit",
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand tests/e2e"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.mjs"
+    ],
+    "transform": {}
+  }
 }
