@@ -1,9 +1,20 @@
-dist/
+# node
 node_modules/
+
+# сборки
+dist/
+
+# локальная база данных SQLite (volume на бою, gitignored локально)
+apps/backend/data/
+
+# файлы macOS
+.DS_Store
+
+# кэши инструментов
+tools/out/
+*.log
+
+# служебные данные pi (сессии, токены, модели) — никогда не в git
 .pi/agent/
 .pi/agent-backup/
-tools/out/.endpoints-cache.json
-tools/out/.rankings-cache.json
-*.bak-project-local
-tools/out/price-watch.log
-.DS_Store
+openrouter api/

@@ -1,55 +1,80 @@
-# big-vibe-video — todo-лист на Vue 3 + Vite + Tailwind
+# big-vibe-video — todo-лист на Vue 3 + Node/SQLite
 
 ## Что это
-Vue 3 SPA со списком задач: добавление/удаление задач, отметка выполнения, фильтры (все/активные/выполнённые), подсчёт оставшихся задач, плавающее сохранение в `localStorage`.
+Vue 3 SPA со списком задач: добавление/удаление, отметка выполнения, фильтры (все/активные/выполненные),
+подсчёт оставшихся. Задачи хранятся **в SQLite на сервере** — общая таблица на всех,
+без аутентификации и привязки к пользователю. Фронтенд общается с backend через REST API `/api/tasks`.
 
-## Стек
-- Vue 3 (Composition API, SFC), Vite 8, Tailwind CSS 4
-- Сборка: `npm run build` → `dist/`
-- Node: `>=20.19.0 || >=22.12.0`
+## Стек и структура
+- **apps/frontend** — Vue 3 (Composition API, SFC), Vite 8, Tailwind CSS 4.
+  Все запросы к `/api` — на backend (в dev — через proxy Vite).
+- **apps/backend** — Node-сервер **без npm-зависимостей**: встроенный `node:sqlite` (Node ≥22.12),
+  `node:http`, раздача статики. `src/server.js` (маршруты), `src/db.js` (SQLite, WAL, таблица tasks),
+  `src/static.js` (dist + SPA-fallback).
+- Локальная БД: `apps/backend/data/todo.db` — в `.gitignore`.
+- Node: `>=22.12.0` (встроенный sqlite).
 
-## Как запущен
-**Производство:** сервер `hshp` — `37.46.18.79`, порт SSH 22, пользователь `root`, ключ `~/.ssh/id_ed25519`.
-- Приложение: Docker-контейнер `big-vibe-video` (образ `big-vibe-video:latest`), слушает внутри на `3000`, наружу порт не пробрасывается.
-- Прокси: `nginx-proxy` + `nginxproxy/acme-companion` в сети `nginx-proxy` на портах `80` и `443`.
-- Домен: `big-vibe.work.gd` → `37.46.18.79`, HTTPS через Let's Encrypt (сертификат до 10.03.2027).
-- systemd-сервисы: `nginx-proxy.service` и `big-vibe-video.service` — оба включены на автозапуск.
+## Запуск локально (нативный JS, БЕЗ docker)
+```bash
+npm run dev              # backend :4000 + frontend :3000 разом
+# или по отдельности:
+npm run dev:backend      # API на http://localhost:4000
+npm run dev:frontend     # SPA на http://localhost:3000, /api проксируется на 4000
+```
+`node:sqlite` в Node 26 пишет warning «experimental» — это нормально.
+
+## Как запущен на бою
+**Сервер hshp:** `37.46.18.79`, SSH порт 22, пользователь `root`, ключ `~/.ssh/id_ed25519`.
+
+- **Один docker-образ** `big-vibe-video` (Dockerfile): внутри Node-сервер,
+  который `/api/*` отдаёт сам, а всё остальное — собранный фронтенд (SPA-fallback на index.html).
+- Контейнер слушает `:3000` (expose, наружу НЕ публикуется). Наружу торчит только **nginx-proxy**
+  (порты 80/443, TLS Let's Encrypt) — стек `deploy/nginx-proxy/` на сервере в `/opt/nginx-proxy`.
+- Домен `big-vibe.work.gd` → 37.46.18.79, `VIRTUAL_HOST=big-vibe.work.gd`, `VIRTUAL_PORT=3000`.
+- **SQLite как volume**: `todo-data` → `/app/data` (docker-compose, сервис `web`).
+  База переживает пересоздание контейнера.
+- systemd-сервисы: `nginx-proxy.service`, `big-vibe-video.service` (зависит от прокси, Restart=on-failure) —
+  автозапуск вместе с сервером.
 
 Файлы на сервере:
-- `/opt/big-vibe-video/` — исходники проекта + `docker-compose.yml`
-- `/opt/nginx-proxy/` — стек прокси + `docker-compose.yml`
-- Служебные юниты: `/etc/systemd/system/nginx-proxy.service`, `/etc/systemd/system/big-vibe-video.service`
+- `/opt/big-vibe-video/` — исходники + docker-compose.yml (volume todo-data)
+- `/opt/nginx-proxy/` — стек прокси + acme-companion
+- Юниты: `/etc/systemd/system/nginx-proxy.service`, `big-vibe-video.service`
 
-## Как обновлять
-С корня проекта:
-
+## Как обновлять бой
+Из корня проекта:
 ```bash
-./deploy.sh
+./deploy.sh          # или: npm run deploy
+```
+Скрипт: синхронизирует исходники на сервер (без node_modules, dist, .git, .pi, apps/backend/data),
+собирает образ, `docker compose up -d --build`, обновляет systemd-юниты (сначала прокси,
+затем приложение — сеть nginx-proxy создаётся прокси), ждёт и проверяет
+`https://big-vibe.work.gd/` и `/api/health` (HTTP 200).
+
+Важно: не синхронизировать/не затирать `apps/backend/data` — на бою БД в volume,
+этот путь исключён из rsync.
+
+## Полезные команды на сервере
+```bash
+ssh root@37.46.18.79
+docker logs -f big-vibe-video            # логи приложения
+docker exec -it big-vibe-video node -e "..."   # внутрь контейнера
+systemctl restart big-vibe-video nginx-proxy
+docker volume inspect big-vibe-video_todo-data
 ```
 
-Что делает скрипт:
-1. Проверяет, что порты 80/443 свободны (заняты только `docker-proxy`).
-2. Синхронизирует стек `nginx-proxy` на сервер (`/opt/nginx-proxy`).
-3. Запускает/перезапускает прокси и letsencrypt-компаньон.
-4. Синхронизирует текущие исходники проекта на сервер (`/opt/big-vibe-video`, без `node_modules`, `dist`, `.git`, `.pi`, `tools/out`).
-5. Собирает Docker-образ и запускает `docker compose up -d --build`.
-6. Ставит systemd-юниты, перезагружает `daemon-reload`, включает на автозапуск, перезапускает сервисы.
-7. Проверяет, что `https://big-vibe.work.gd` возвращает `HTTP 200`.
-
-Локальная отладка:
-```bash
-npm run dev      # http://localhost:3000
-npm run build    # сборка в dist/
-```
+## API
+- `GET /api/health` — живость
+- `GET|POST /api/tasks` — список / создать `{text}`
+- `GET|PATCH|DELETE /api/tasks/:id` — одна задача (`PATCH`: `{text?, done?}`)
+- `DELETE /api/tasks?done=true` — удалить все выполненные
 
 ## Файлы инфраструктуры
-- `Dockerfile` — многоэтапная сборка (node → nginx)
-- `nginx.conf` — раздача статики на 3000 порту, кэш ассетов, SPA-роутинг
-- `docker-compose.yml` — сервис `web` с `VIRTUAL_HOST=big-vibe.work.gd`, `external` сеть `nginx-proxy`
-- `deploy/nginx-proxy/docker-compose.yml` — стек прокси + letsencrypt
-- `deploy/nginx-proxy/nginx-proxy.service` — systemd-юнит прокси
-- `deploy/big-vibe-video.service` — systemd-юнит проекта
-- `deploy.sh` — скрипт развёртывания
+- `Dockerfile` — один образ: build фронтенда (node:22-alpine) → рантайм backend + dist
+- `docker-compose.yml` — сервис web, volume todo-data, VIRTUAL_HOST, healthcheck
+- `deploy/nginx-proxy/` — docker-compose прокси + letsencrypt, его systemd-юнит
+- `deploy/big-vibe-video.service` — systemd-юнит приложения
+- `deploy.sh` — деплой одной командой
 
 ## Реестр
 Детали проекта: `~/pi-hub/projects/big-vibe-video.md`

@@ -33,6 +33,9 @@ RSYNC_EXCLUDES=(
   --exclude="dist"
   --exclude=".DS_Store"
   --exclude="tools/out"
+  --exclude="apps/frontend/node_modules"
+  --exclude="apps/backend/node_modules"
+  --exclude="apps/backend/data"
 )
 
 log "проверка портов 80/443 на сервере $HOST"
@@ -77,15 +80,32 @@ ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "
   cp $PROJECT_REMOTE_DIR/deploy/big-vibe-video.service /etc/systemd/system/big-vibe-video.service
   systemctl daemon-reload
   systemctl enable nginx-proxy big-vibe-video
-  systemctl restart nginx-proxy big-vibe-video
+  # сначала прокси (он владеет docker-сетью nginx-proxy), затем приложение
+  systemctl restart nginx-proxy
 "
+# ждём, пока сеть nginx-proxy появится и порты 80/443 будут слушать
+for i in $(seq 1 12); do
+  if ssh -o BatchMode=yes -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "docker network inspect nginx-proxy >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ':443 '"; then
+    echo "прокси готов, сеть nginx-proxy на месте"
+    break
+  fi
+  sleep 5
+done
+ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "systemctl restart big-vibe-video"
 
 sleep 4
 
+# с несколькими попытками: прокси мог ещё перезагружаться
 log "7. проверка HTTPS: https://big-vibe.work.gd/"
-HTTP_CODE=$(ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://big-vibe.work.gd/ --max-time 15 --insecure" || true)
+HTTP_CODE=""
+for i in $(seq 1 6); do
+  HTTP_CODE=$(ssh -o BatchMode=yes -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://big-vibe.work.gd/ --max-time 15 --insecure" || true)
+  [ "$HTTP_CODE" = "200" ] && break
+  sleep 5
+done
+API_CODE=$(ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://big-vibe.work.gd/api/health --max-time 15 --insecure" || true)
 if [ "$HTTP_CODE" = "200" ]; then
-  echo "ГОТОВО: приложение развёрнуто на https://big-vibe.work.gd (HTTP $HTTP_CODE)"
+  echo "ГОТОВО: приложение развёрнуто на https://big-vibe.work.gd (HTTP $HTTP_CODE, API $API_CODE)"
 else
   echo "ОШИБКА: приложение не отвечает по HTTPS (HTTP $HTTP_CODE)" >&2
   exit 1

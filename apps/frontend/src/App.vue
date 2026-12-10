@@ -6,8 +6,12 @@ import TaskItem from '@/components/TaskItem.vue';
 import { useTasks } from '@/composables/useTasks';
 import { plural } from '@/utils/plural';
 
-const { tasks, filter, filters, activeCount, doneCount, counts, visibleTasks, addTask, removeTask, clearDone } =
-  useTasks();
+const {
+  tasks, filter, filters, activeCount, doneCount, counts, visibleTasks,
+  loading, error, refresh, addTask, updateTask, removeTask, clearDone,
+} = useTasks();
+
+refresh();
 
 const subtitle = computed(() => {
   const total = tasks.value.length;
@@ -46,14 +50,28 @@ const emptyMessage = computed(() =>
         v-for="task in visibleTasks"
         :key="task.id"
         :task="task"
-        v-model:done="task.done"
-        v-model:text="task.text"
+        @toggle="updateTask(task, { done: $event })"
+        @rename="updateTask(task, { text: $event })"
         @remove="removeTask(task)"
       />
     </ul>
 
     <p
-      v-if="visibleTasks.length === 0"
+      v-if="error"
+      class="mb-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+    >
+      {{ error }}
+    </p>
+
+    <p
+      v-else-if="loading"
+      class="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-slate-500"
+    >
+      Загружаю…
+    </p>
+
+    <p
+      v-else-if="visibleTasks.length === 0"
       class="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-slate-500"
     >
       {{ emptyMessage }}

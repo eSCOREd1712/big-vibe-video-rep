@@ -1,7 +1,7 @@
 [Unit]
-Description=big-vibe-video (Vue SPA in Docker, port 3000)
-Requires=docker.service
-After=docker.service network-online.target
+Description=big-vibe-video (Vue SPA + Node/SQLite backend in Docker, port 3000)
+Requires=nginx-proxy.service
+After=nginx-proxy.service docker.service network-online.target
 Wants=network-online.target
 
 [Service]
@@ -12,6 +12,9 @@ ExecStart=/usr/bin/docker compose up -d --remove-orphans
 ExecStop=/usr/bin/docker compose down
 ExecReload=/usr/bin/docker compose up -d --remove-orphans
 TimeoutStartSec=300
+# transient-ошибки (например, сеть proxy ещё пересоздаётся) — повторяем
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

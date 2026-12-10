@@ -16,8 +16,11 @@ services:
       # letsencrypt-компаньон запросит сертификат для этого домена:
       - LETSENCRYPT_HOST=big-vibe.work.gd
       - LETSENCRYPT_EMAIL=admin@big-vibe.work.gd
+    # SQLite-база переживает пересоздание контейнера
+    volumes:
+      - todo-data:/app/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -27,3 +30,6 @@ networks:
   nginx-proxy:
     name: nginx-proxy
     external: true
+
+volumes:
+  todo-data:

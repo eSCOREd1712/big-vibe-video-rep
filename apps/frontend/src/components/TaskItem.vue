@@ -1,13 +1,13 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
-defineProps({
+const props = defineProps({
   task: { type: Object, required: true },
 });
-const emit = defineEmits(['remove']);
+const emit = defineEmits(['toggle', 'rename', 'remove']);
 
-const done = defineModel('done', { type: Boolean, default: false });
-const text = defineModel('text', { type: String, default: '' });
+const done = computed(() => props.task.done);
+const text = computed(() => props.task.text);
 
 const editing = ref(false);
 const draft = ref('');
@@ -24,7 +24,7 @@ async function startEdit() {
 function commit() {
   if (!editing.value) return;
   const value = draft.value.trim();
-  if (value) text.value = value;
+  if (value && value !== text.value) emit('rename', value);
   editing.value = false;
 }
 
@@ -39,9 +39,10 @@ function cancel() {
   >
     <input
       :id="'done-' + task.id"
-      v-model="done"
+      :checked="done"
       type="checkbox"
       :aria-label="`Выполнено: ${text}`"
+      @change="emit('toggle', $event.target.checked)"
       class="todo-check h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-slate-500 bg-transparent transition checked:border-indigo-500 checked:bg-indigo-500 hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
     />
 

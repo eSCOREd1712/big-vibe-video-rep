@@ -1,22 +1,31 @@
-# Todo List · Vue
+# big-vibe-video · Todo List
 
-Небольшой todo-лист на Vue 3 + Vite + Tailwind CSS (v4). Задачи хранятся в `localStorage`.
+Todo-лист: **Vue 3 + Vite + Tailwind CSS 4** (frontend) и **Node + SQLite** (backend, без зависимостей).
+Локально запускаются раздельно (нативный Node), на бою — один docker-образ за nginx-proxy с TLS:
 
-## Запуск
+**https://big-vibe.work.gd**
 
-```bash
-npm install
-npm run dev      # http://localhost:3000
-```
-
-Сборка и предпросмотр:
+## Локальный запуск
 
 ```bash
-npm run build    # dist/
-npm run preview  # http://localhost:3000
+npm run dev        # backend (:4000) + frontend (:3000) разом
 ```
 
-Требуется Node.js `^20.19.0` или `>=22.12.0`.
+Или по отдельности:
+
+```bash
+npm run dev:backend     # API на http://localhost:4000, БД: apps/backend/data/todo.db
+npm run dev:frontend    # SPA на http://localhost:3000, /api проксируется на 4000
+```
+
+Требуется Node.js `>=22.12` (используется встроенный `node:sqlite`).
+
+## Сборка
+
+```bash
+npm run build      # apps/frontend/dist/
+npm run start:backend   # backend раздаёт и API, и собранную статику на :4000
+```
 
 ## Возможности
 
@@ -25,94 +34,65 @@ npm run preview  # http://localhost:3000
 - фильтры «Все / Активные / Выполненные» со счётчиками;
 - редактирование: двойной клик по тексту, `Enter` — сохранить, `Esc` — отмена;
 - удаление одной задачи и массовое «Удалить выполненные»;
-- сохранение списка в `localStorage`, HMR без сброса состояния;
+- задачи хранятся **в SQLite на сервере** (общая таблица на всех, без аутентификации);
 - тёмная тема, шрифт Inter, адаптивная вёрстка.
 
 ## Структура
 
 ```
-index.html                  точка входа (только <div id="app">)
-vite.config.js              плагины Vue + Tailwind, алиас @, порт 3000
-src/main.js                 createApp + глобальные стили
-src/App.vue                 шапка, список, пустые состояния
-src/style.css               Tailwind + тема + анимации (чекбокс, появление)
-src/composables/useTasks.js состояние, фильтр, счётчики, localStorage
-src/utils/plural.js         русские склонения («задача / задачи / задач»)
-src/components/
-  TaskForm.vue              поле ввода + кнопка
-  FilterBar.vue             фильтры со счётчиками + «удалить выполненные»
-  TaskItem.vue              задача: чекбокс, правка, удаление
+apps/
+  backend/                  Node-сервер, zero-dependency (node:sqlite)
+    src/server.js           HTTP-сервер: /api/* -> API, остальное -> статика SPA
+    src/db.js               SQLite: таблица tasks (WAL), репозиторий
+    src/static.js           раздача dist + SPA-fallback
+    data/todo.db            локальная БД (в .gitignore, в docker — volume)
+  frontend/                 Vue SPA
+    src/App.vue             шапка, список, пустые/ошибочные состояния
+    src/composables/useTasks.js  состояние + запросы к API
+    src/components/         TaskForm, TaskItem, FilterBar
+    src/style.css           Tailwind + тема
+    vite.config.js          плагины, алиас @, порт 3000, proxy /api -> :4000
+deploy/                     systemd-юниты, стек nginx-proxy
+deploy.sh                   деплой на сервер (сборка + запуск + проверка HTTPS)
+Dockerfile                  один образ: backend + собранный фронтенд
+docker-compose.yml          бою: volume todo-data для SQLite, VIRTUAL_HOST
 ```
+
+## API
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/health` | проверка живости |
+| GET | `/api/tasks` | список задач |
+| POST | `/api/tasks` | создать `{ "text": "..." }` |
+| GET | `/api/tasks/:id` | одна задача |
+| PATCH | `/api/tasks/:id` | обновить `{ "text"? , "done"? }` |
+| DELETE | `/api/tasks/:id` | удалить задачу |
+| DELETE | `/api/tasks?done=true` | удалить все выполненные |
+
+## Бой (сервер hshp, 37.46.18.79)
+
+- один docker-образ `big-vibe-video`: внутри Node-сервер — `/api/*` это API,
+  всё остальное раздаёт собранный фронтенд (SPA-fallback на index.html);
+- контейнер слушает `:3000`, наружу торчит только nginx-proxy (80/443, TLS Let's Encrypt);
+- SQLite в volume `todo-data` → `/app/data` (переживает пересоздание контейнера);
+- systemd-сервисы `nginx-proxy` и `big-vibe-video` стартуют вместе с сервером.
+
+Деплой: `npm run deploy` (или `./deploy.sh`) из корня проекта. Подробности — в `AGENTS.md`.
 
 ## Самые дешёвые модели OpenRouter
 
-Скрипт `tools/openrouter-cheapest.mjs` берёт **Model Rankings** OpenRouter
-(реально используемые модели, по токенам за 7 дней), среди топовых моделей считает
-тарифы со скидками площадок (`pricing.discount`) и ступенями (`pricing.overrides`)
-и сортирует их от самой дешёвой к самой дорогой:
+Скрипт `tools/openrouter-cheapest.mjs` берёт **Model Rankings** OpenRouter, среди
+топовых моделей считает тарифы со скидками площадок и сортирует от дешёвого к дорогому:
 
 ```bash
 npm run cheap                                      # топ-30 по рейтингу, дешёвые сверху
 node tools/openrouter-cheapest.mjs --popular-top 50
-node tools/openrouter-cheapest.mjs --popular-metric requests
-node tools/openrouter-cheapest.mjs --popular-top 0 --limit 0   # весь каталог по цене
-node tools/openrouter-cheapest.mjs --pi-only --tools --min-context 200000
 node tools/openrouter-cheapest.mjs --offline       # без сети, из сохранённого ранкинга
 node tools/openrouter-cheapest.mjs --refresh       # форс-обновление тарифов и рейтинга
 ```
 
-Колонка `РАНГ` — место модели в Model Rankings OpenRouter, `СМЕШ.` — смешанная цена
-за 1M токенов (вход/выход со скидкой); ступени `pricing.overrides` — в JSON.
+В pi это доступно через skill `openrouter-cheapest` и команду `/cheap` расширения
+`cheapest-model` (подключение глобально: `npm run cheap:link`).
 
-### Гарантировать ли скидочную площадку?
-
-Нет: по одному model ID OpenRouter **сам** выбирает провайдера (default routing —
-эффективная цена + скорость + задержка + надёжность), поэтому дешёвый эндпоинт
-может не достаться. Скрипт показывает, кто именно дешевле (`pricing.providerTag`,
-например `relace/fp4`), а закрепить площадку можно так:
-
-```bash
-# сгенерировать overlay: provider.order = самая дешёвая площадка каждой модели
-node tools/openrouter-cheapest.mjs --emit-pi-overlay
-# вмерджить в .pi/agent/models.json (бэкап: models.json.bak)
-node tools/openrouter-cheapest.mjs --emit-pi-overlay --pi-apply
-```
-
-Подробная пошаговая инструкция (выбор модели + площадки, проверка кто ответил):
-[`docs/pi-model-and-provider.md`](docs/pi-model-and-provider.md).
-
-Overlay кладёт в `modelOverrides.<id>.samplingParams`:
-`{"provider":{"order":["relace/fp4"],"allow_fallbacks":true}}`. Проверено, что pi
-пробрасывает это поле в тело запроса. Альтернативы без pi: суффикс `:floor`
-(сортировка по цене) или `provider` вручную: `{ "sort": "price" }`,
-`{ "only": ["relace/fp4"] }`, `{ "allow_fallbacks": false }`, `{ "max_price": {...} }`.
-
-Результаты (сохраняются и переживают новые запросы):
-
-- `tools/out/RANKING.md` — топ по рейтингу, от дешёвого к дорогому;
-- `tools/out/openrouter-ranking.json` — тот же ранкинг машинночитаемо;
-- `tools/out/.endpoints-cache.json` — кэш тарифов площадок (TTL 6 ч, в git не хранится).
-
-В pi это доступно двумя способами:
-
-- **skill** `openrouter-cheapest` — модель сама запускает скрипт, когда спрашивают
-  про дешёвые модели и стоимость токенов;
-- **расширение** `cheapest-model` — команда `/cheap [N]` открывает выбор из топ-N
-  самых дешёвых и переключает pi; `/cheap-refresh` пересобирает ранкинг; при старте
-  сессии в статусе появляется подсказка «дешевле есть: …».
-
-Расширение и skill лежат в `.pi/extensions` и `.pi/skills`. Чтобы они грузились
-без доверия к проекту, создай симлинки в каталоге агента:
-
-```bash
-npm run cheap:link
-```
-
-Профиль расчёта по умолчанию — 75% входных и 25% выходных токенов, кэш 0%.
-Другие профили: `--input-share` и `--cache-hit`. Переменная `OPENROUTER_API_KEY`
-не обязательна, но повышает лимиты запросов.
-
-## Заметки
-
-- Tailwind подключён через `@tailwindcss/vite`; конфиг не нужен, тема задаётся в `src/style.css` через `@theme`.
-- `server: { host: true }` — dev-сервер доступен по IP в локальной сети, HMR подставляет адрес автоматически.
+Подробная инструкция: [`docs/pi-model-and-provider.md`](docs/pi-model-and-provider.md).
