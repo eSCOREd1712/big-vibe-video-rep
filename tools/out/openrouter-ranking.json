@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T18:59:46.554Z",
+  "generatedAt": "2026-12-10T08:18:32.465Z",
   "source": "https://openrouter.ai/api/v1/models",
   "params": {
     "inputShare": 0.75,
@@ -17,19 +17,74 @@
   },
   "stats": {
     "catalogFrom": "network",
-    "considered": 454,
+    "considered": 453,
     "ranked": 30,
-    "fetched": 0,
-    "fromCache": 454,
+    "fetched": 453,
+    "fromCache": 0,
     "failed": 0,
     "popularity": {
       "days": 7,
-      "records": 730,
+      "records": 727,
       "models": 405,
-      "unmatched": 300
+      "unmatched": 296
     }
   },
   "models": [
+    {
+      "id": "meta/muse-ember-1.1:free",
+      "name": "Meta: Muse Ember 1.1 (free)",
+      "canonicalSlug": "meta/muse-ember-1.1-20261208",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": true,
+      "context": 1048576,
+      "maxOutput": 524288,
+      "reasoning": true,
+      "tools": true,
+      "vision": true,
+      "free": true,
+      "pricing": {
+        "provider": "Google",
+        "providerSlug": "google-vertex",
+        "providerTag": "google-vertex/global",
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": [],
+        "discount": 0,
+        "savingsPct": 0,
+        "blended": 0,
+        "list": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "tiers": [],
+          "blended": 0
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "meta/muse-ember-1.1:free",
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 524288
+      },
+      "popularity": {
+        "rank": 22,
+        "metric": "tokens",
+        "value": 1680812542638,
+        "tokens": 1680812542638,
+        "requests": 29694669
+      }
+    },
     {
       "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
       "name": "NVIDIA: Nemotron 3 Ultra (free)",
@@ -45,9 +100,9 @@
       "vision": false,
       "free": true,
       "pricing": {
-        "provider": "OpenRouter",
-        "providerSlug": null,
-        "providerTag": null,
+        "provider": "Nvidia",
+        "providerSlug": "nvidia",
+        "providerTag": "nvidia",
         "input": 0,
         "output": 0,
         "cacheRead": 0,
@@ -80,9 +135,9 @@
       "popularity": {
         "rank": 7,
         "metric": "tokens",
-        "value": 4568279009796,
-        "tokens": 4568279009796,
-        "requests": 52932674
+        "value": 4472582117442,
+        "tokens": 4472582117442,
+        "requests": 52400251
       }
     },
     {
@@ -135,9 +190,9 @@
       "popularity": {
         "rank": 16,
         "metric": "tokens",
-        "value": 2991982907795,
-        "tokens": 2991982907795,
-        "requests": 34566901
+        "value": 2883316396769,
+        "tokens": 2883316396769,
+        "requests": 34004848
       }
     },
     {
@@ -188,11 +243,11 @@
         "maxTokens": 131072
       },
       "popularity": {
-        "rank": 29,
+        "rank": 28,
         "metric": "tokens",
-        "value": 1141880096493,
-        "tokens": 1141880096493,
-        "requests": 33781351
+        "value": 1369972862119,
+        "tokens": 1369972862119,
+        "requests": 36987342
       }
     },
     {
@@ -213,21 +268,21 @@
         "provider": "Relace",
         "providerSlug": "relace",
         "providerTag": "relace/fp4",
-        "input": 0.0399,
+        "input": 0.0356,
         "output": 0.0784,
         "cacheRead": 0.03,
         "cacheWrite": 0,
         "tiers": [],
         "discount": 0,
-        "savingsPct": 0.36096774193548387,
-        "blended": 0.049525,
+        "savingsPct": 0.7172519083969466,
+        "blended": 0.0463,
         "list": {
-          "input": 0.041999999999999996,
-          "output": 0.184,
-          "cacheRead": 0.041,
+          "input": 0.105,
+          "output": 0.33999999999999997,
+          "cacheRead": 0.02,
           "cacheWrite": 0,
           "tiers": [],
-          "blended": 0.0775
+          "blended": 0.16375
         }
       },
       "pi": {
@@ -245,64 +300,64 @@
       "popularity": {
         "rank": 2,
         "metric": "tokens",
-        "value": 13463435236682,
-        "tokens": 13463435236682,
-        "requests": 478854768
+        "value": 14364332039579,
+        "tokens": 14364332039579,
+        "requests": 514126960
       }
     },
     {
-      "id": "deepseek/deepseek-v4.1-flash",
-      "name": "DeepSeek: DeepSeek V4.1 Flash",
-      "canonicalSlug": "deepseek/deepseek-v4.1-flash-20260910",
+      "id": "tencent/hy4-flash",
+      "name": "Tencent: Hy4 flash",
+      "canonicalSlug": "tencent/hy4-flash-20261116",
       "batch": false,
       "alias": false,
       "router": false,
       "freeVariant": false,
       "context": 1048576,
-      "maxOutput": 393216,
+      "maxOutput": 471859,
       "reasoning": true,
       "tools": true,
       "vision": true,
       "free": false,
       "pricing": {
-        "provider": "Baidu",
-        "providerSlug": "baidu",
-        "providerTag": "baidu/fp8",
-        "input": 0.049800000000000004,
-        "output": 0.19920000000000002,
-        "cacheRead": 0.0009960000000000001,
+        "provider": "Fireworks",
+        "providerSlug": "fireworks",
+        "providerTag": "fireworks/spot",
+        "input": 0.035,
+        "output": 0.14049999999999999,
+        "cacheRead": 0.0015,
         "cacheWrite": 0,
         "tiers": [],
-        "discount": 0.834,
-        "savingsPct": 0.585,
-        "blended": 0.08715,
+        "discount": 0,
+        "savingsPct": 0.5,
+        "blended": 0.061375,
         "list": {
-          "input": 0.12,
-          "output": 0.48,
-          "cacheRead": 0.0024,
+          "input": 0.07,
+          "output": 0.28099999999999997,
+          "cacheRead": 0.003,
           "cacheWrite": 0,
           "tiers": [],
-          "blended": 0.21
+          "blended": 0.12275
         }
       },
       "pi": {
         "provider": "openrouter",
-        "id": "deepseek/deepseek-v4.1-flash",
+        "id": "tencent/hy4-flash",
         "cost": {
-          "input": 0.0019,
-          "output": 0.5,
-          "cacheRead": 0.0019,
+          "input": 0.05,
+          "output": 0.2,
+          "cacheRead": 0.003,
           "cacheWrite": 0
         },
         "contextWindow": 1048576,
         "maxTokens": 943718
       },
       "popularity": {
-        "rank": 1,
+        "rank": 5,
         "metric": "tokens",
-        "value": 84906048297175,
-        "tokens": 84906048297175,
-        "requests": 1686790388
+        "value": 7660177528899,
+        "tokens": 7660177528899,
+        "requests": 71620738
       }
     },
     {
@@ -320,17 +375,17 @@
       "vision": false,
       "free": false,
       "pricing": {
-        "provider": "Baidu",
-        "providerSlug": "baidu",
-        "providerTag": "baidu/fp8",
-        "input": 0.06986,
-        "output": 0.13972,
-        "cacheRead": 0.013972,
+        "provider": "Cohere",
+        "providerSlug": "cohere",
+        "providerTag": "cohere/zdr/fp8",
+        "input": 0.07,
+        "output": 0.14,
+        "cacheRead": 0.014,
         "cacheWrite": 0,
         "tiers": [],
-        "discount": 0.501,
-        "savingsPct": 0.22377777777777763,
-        "blended": 0.08732500000000001,
+        "discount": 0,
+        "savingsPct": 0.2222222222222222,
+        "blended": 0.08750000000000001,
         "list": {
           "input": 0.09,
           "output": 0.18,
@@ -355,64 +410,9 @@
       "popularity": {
         "rank": 9,
         "metric": "tokens",
-        "value": 4020360885876,
-        "tokens": 4020360885876,
-        "requests": 566591441
-      }
-    },
-    {
-      "id": "tencent/hy4-flash",
-      "name": "Tencent: Hy4 flash",
-      "canonicalSlug": "tencent/hy4-flash-20261116",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1048576,
-      "maxOutput": 943718,
-      "reasoning": true,
-      "tools": true,
-      "vision": true,
-      "free": false,
-      "pricing": {
-        "provider": "Pearl Research",
-        "providerSlug": "pearl-research",
-        "providerTag": "pearl-research/fp8",
-        "input": 0.049999999999999996,
-        "output": 0.19999999999999998,
-        "cacheRead": 0.003,
-        "cacheWrite": 0,
-        "tiers": [],
-        "discount": 0,
-        "savingsPct": 0.28716904276985744,
-        "blended": 0.0875,
-        "list": {
-          "input": 0.07,
-          "output": 0.28099999999999997,
-          "cacheRead": 0.003,
-          "cacheWrite": 0,
-          "tiers": [],
-          "blended": 0.12275
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "tencent/hy4-flash",
-        "cost": {
-          "input": 0.05,
-          "output": 0.2,
-          "cacheRead": 0.003,
-          "cacheWrite": 0
-        },
-        "contextWindow": 1048576,
-        "maxTokens": 943718
-      },
-      "popularity": {
-        "rank": 4,
-        "metric": "tokens",
-        "value": 8030781611524,
-        "tokens": 8030781611524,
-        "requests": 74374466
+        "value": 3948223919162,
+        "tokens": 3948223919162,
+        "requests": 533042928
       }
     },
     {
@@ -488,11 +488,11 @@
         "maxTokens": 128000
       },
       "popularity": {
-        "rank": 5,
+        "rank": 4,
         "metric": "tokens",
-        "value": 7733210656995,
-        "tokens": 7733210656995,
-        "requests": 692979220
+        "value": 7868597400091,
+        "tokens": 7868597400091,
+        "requests": 711275678
       }
     },
     {
@@ -545,9 +545,9 @@
       "popularity": {
         "rank": 26,
         "metric": "tokens",
-        "value": 1394772186623,
-        "tokens": 1394772186623,
-        "requests": 14612898
+        "value": 1517354180246,
+        "tokens": 1517354180246,
+        "requests": 17137970
       }
     },
     {
@@ -587,96 +587,11 @@
       },
       "pi": null,
       "popularity": {
-        "rank": 13,
+        "rank": 12,
         "metric": "tokens",
-        "value": 3376290800129,
-        "tokens": 3376290800129,
-        "requests": 39770266
-      }
-    },
-    {
-      "id": "minimax/minimax-m3.1-flash",
-      "name": "MiniMax: MiniMax M3.1 Flash",
-      "canonicalSlug": "minimax/minimax-m3.1-flash-20261019",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1048576,
-      "maxOutput": 524288,
-      "reasoning": true,
-      "tools": true,
-      "vision": true,
-      "free": false,
-      "pricing": {
-        "provider": "Minimax",
-        "providerSlug": "minimax",
-        "providerTag": "minimax",
-        "input": 0.075,
-        "output": 0.3,
-        "cacheRead": 0.0075,
-        "cacheWrite": 0,
-        "tiers": [
-          {
-            "minPromptTokens": 0,
-            "input": 0.075,
-            "output": 0.3,
-            "cacheRead": 0.0075,
-            "cacheWrite": 0
-          },
-          {
-            "minPromptTokens": 0,
-            "input": 0.15,
-            "output": 0.6,
-            "cacheRead": 0.015,
-            "cacheWrite": 0
-          }
-        ],
-        "discount": 0,
-        "savingsPct": 0,
-        "blended": 0.13124999999999998,
-        "list": {
-          "input": 0.075,
-          "output": 0.3,
-          "cacheRead": 0.0075,
-          "cacheWrite": 0,
-          "tiers": [
-            {
-              "minPromptTokens": 0,
-              "input": 0.075,
-              "output": 0.3,
-              "cacheRead": 0.0075,
-              "cacheWrite": 0
-            },
-            {
-              "minPromptTokens": 0,
-              "input": 0.15,
-              "output": 0.6,
-              "cacheRead": 0.015,
-              "cacheWrite": 0
-            }
-          ],
-          "blended": 0.13124999999999998
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "minimax/minimax-m3.1-flash",
-        "cost": {
-          "input": 0.075,
-          "output": 0.3,
-          "cacheRead": 0.0075,
-          "cacheWrite": 0
-        },
-        "contextWindow": 1048576,
-        "maxTokens": 524288
-      },
-      "popularity": {
-        "rank": 8,
-        "metric": "tokens",
-        "value": 4396130425177,
-        "tokens": 4396130425177,
-        "requests": 56705296
+        "value": 3352437642166,
+        "tokens": 3352437642166,
+        "requests": 39831103
       }
     },
     {
@@ -727,11 +642,66 @@
         "maxTokens": 58982
       },
       "popularity": {
-        "rank": 24,
+        "rank": 25,
         "metric": "tokens",
-        "value": 1542236556855,
-        "tokens": 1542236556855,
-        "requests": 35820356
+        "value": 1518023693352,
+        "tokens": 1518023693352,
+        "requests": 35840172
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek: DeepSeek V4.1 Flash",
+      "canonicalSlug": "deepseek/deepseek-v4.1-flash-20260910",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": false,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "reasoning": true,
+      "tools": true,
+      "vision": true,
+      "free": false,
+      "pricing": {
+        "provider": "Wafer",
+        "providerSlug": "wafer",
+        "providerTag": "wafer/us",
+        "input": 0.049999999999999996,
+        "output": 0.48,
+        "cacheRead": 0.018,
+        "cacheWrite": 0,
+        "tiers": [],
+        "discount": 0,
+        "savingsPct": 0.25,
+        "blended": 0.1575,
+        "list": {
+          "input": 0.12,
+          "output": 0.48,
+          "cacheRead": 0.0024,
+          "cacheWrite": 0,
+          "tiers": [],
+          "blended": 0.21
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "deepseek/deepseek-v4.1-flash",
+        "cost": {
+          "input": 0.0498,
+          "output": 0.1992,
+          "cacheRead": 0.000996,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 393216
+      },
+      "popularity": {
+        "rank": 1,
+        "metric": "tokens",
+        "value": 84355248134041,
+        "tokens": 84355248134041,
+        "requests": 1698531918
       }
     },
     {
@@ -807,11 +777,11 @@
         "maxTokens": 128000
       },
       "popularity": {
-        "rank": 12,
+        "rank": 10,
         "metric": "tokens",
-        "value": 3438127841791,
-        "tokens": 3438127841791,
-        "requests": 307513974
+        "value": 3515124668118,
+        "tokens": 3515124668118,
+        "requests": 315212436
       }
     },
     {
@@ -862,11 +832,11 @@
         "maxTokens": 524288
       },
       "popularity": {
-        "rank": 22,
+        "rank": 20,
         "metric": "tokens",
-        "value": 1599385552433,
-        "tokens": 1599385552433,
-        "requests": 40950576
+        "value": 1754371211811,
+        "tokens": 1754371211811,
+        "requests": 42839780
       }
     },
     {
@@ -942,11 +912,81 @@
         "maxTokens": 128000
       },
       "popularity": {
-        "rank": 20,
+        "rank": 24,
         "metric": "tokens",
-        "value": 1785648171593,
-        "tokens": 1785648171593,
-        "requests": 118180600
+        "value": 1570457248255,
+        "tokens": 1570457248255,
+        "requests": 112206506
+      }
+    },
+    {
+      "id": "minimax/minimax-m3.1-flash",
+      "name": "MiniMax: MiniMax M3.1 Flash",
+      "canonicalSlug": "minimax/minimax-m3.1-flash-20261019",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": false,
+      "context": 1048576,
+      "maxOutput": 131072,
+      "reasoning": true,
+      "tools": true,
+      "vision": true,
+      "free": false,
+      "pricing": {
+        "provider": "Venice",
+        "providerSlug": "venice",
+        "providerTag": "venice",
+        "input": 0.13124999999999998,
+        "output": 0.5249999999999999,
+        "cacheRead": 0.013125,
+        "cacheWrite": 0,
+        "tiers": [],
+        "discount": 0.3,
+        "savingsPct": 0.125,
+        "blended": 0.22968749999999996,
+        "list": {
+          "input": 0.15,
+          "output": 0.6,
+          "cacheRead": 0.015,
+          "cacheWrite": 0,
+          "tiers": [
+            {
+              "minPromptTokens": 0,
+              "input": 0.075,
+              "output": 0.3,
+              "cacheRead": 0.0075,
+              "cacheWrite": 0
+            },
+            {
+              "minPromptTokens": 0,
+              "input": 0.15,
+              "output": 0.6,
+              "cacheRead": 0.015,
+              "cacheWrite": 0
+            }
+          ],
+          "blended": 0.26249999999999996
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "minimax/minimax-m3.1-flash",
+        "cost": {
+          "input": 0.075,
+          "output": 0.3,
+          "cacheRead": 0.0075,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 524288
+      },
+      "popularity": {
+        "rank": 8,
+        "metric": "tokens",
+        "value": 4353610515937,
+        "tokens": 4353610515937,
+        "requests": 56427099
       }
     },
     {
@@ -997,11 +1037,11 @@
         "maxTokens": 943718
       },
       "popularity": {
-        "rank": 11,
+        "rank": 13,
         "metric": "tokens",
-        "value": 3484134565003,
-        "tokens": 3484134565003,
-        "requests": 84576648
+        "value": 3246598821841,
+        "tokens": 3246598821841,
+        "requests": 81765899
       }
     },
     {
@@ -1052,11 +1092,11 @@
         "maxTokens": 921600
       },
       "popularity": {
-        "rank": 18,
+        "rank": 19,
         "metric": "tokens",
-        "value": 2222556228121,
-        "tokens": 2222556228121,
-        "requests": 21621728
+        "value": 1791728948225,
+        "tokens": 1791728948225,
+        "requests": 17670168
       }
     },
     {
@@ -1107,11 +1147,11 @@
         "maxTokens": 65536
       },
       "popularity": {
-        "rank": 25,
+        "rank": 23,
         "metric": "tokens",
-        "value": 1478147430510,
-        "tokens": 1478147430510,
-        "requests": 13843631
+        "value": 1600060859185,
+        "tokens": 1600060859185,
+        "requests": 14111610
       }
     },
     {
@@ -1164,9 +1204,9 @@
       "popularity": {
         "rank": 21,
         "metric": "tokens",
-        "value": 1728322184254,
-        "tokens": 1728322184254,
-        "requests": 101835254
+        "value": 1719807299250,
+        "tokens": 1719807299250,
+        "requests": 101066434
       }
     },
     {
@@ -1184,32 +1224,32 @@
       "vision": false,
       "free": false,
       "pricing": {
-        "provider": "Baidu",
-        "providerSlug": "baidu",
-        "providerTag": "baidu/fp8",
-        "input": 0.76726,
-        "output": 1.53452,
-        "cacheRead": 0.06355999999999999,
+        "provider": "Relace",
+        "providerSlug": "relace",
+        "providerTag": "relace/fp4",
+        "input": 0.8899999999999999,
+        "output": 1.578,
+        "cacheRead": 0.19999999999999998,
         "cacheWrite": 0,
         "tiers": [],
-        "discount": 0.546,
+        "discount": 0,
         "savingsPct": 0,
-        "blended": 0.959075,
+        "blended": 1.062,
         "list": {
-          "input": 0.73698,
-          "output": 1.5075,
-          "cacheRead": 0.21,
+          "input": 0.8899999999999999,
+          "output": 1.578,
+          "cacheRead": 0.19999999999999998,
           "cacheWrite": 0,
           "tiers": [],
-          "blended": 0.92961
+          "blended": 1.062
         }
       },
       "pi": {
         "provider": "openrouter",
         "id": "deepseek/deepseek-v4-pro",
         "cost": {
-          "input": 0.75726,
-          "output": 1.5781,
+          "input": 0.69642,
+          "output": 1.5287,
           "cacheRead": 0.21,
           "cacheWrite": 0
         },
@@ -1217,91 +1257,11 @@
         "maxTokens": 393216
       },
       "popularity": {
-        "rank": 27,
-        "metric": "tokens",
-        "value": 1245693890592,
-        "tokens": 1245693890592,
-        "requests": 59646639
-      }
-    },
-    {
-      "id": "openai/gpt-6.1-terra",
-      "name": "OpenAI: GPT-6.1 Terra",
-      "canonicalSlug": "openai/gpt-6.1-terra-20261026",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1050000,
-      "maxOutput": 128000,
-      "reasoning": true,
-      "tools": true,
-      "vision": true,
-      "free": false,
-      "pricing": {
-        "provider": "OpenAI",
-        "providerSlug": "openai",
-        "providerTag": "openai/flex",
-        "input": 0.5,
-        "output": 2.5,
-        "cacheRead": 0.024999999999999998,
-        "cacheWrite": 0.625,
-        "tiers": [
-          {
-            "minPromptTokens": 272000,
-            "input": 1,
-            "output": 3.75,
-            "cacheRead": 0.049999999999999996,
-            "cacheWrite": 1.25
-          }
-        ],
-        "discount": 0,
-        "savingsPct": 0.5,
-        "blended": 1,
-        "list": {
-          "input": 1,
-          "output": 5,
-          "cacheRead": 0.049999999999999996,
-          "cacheWrite": 1.25,
-          "tiers": [
-            {
-              "minPromptTokens": 272000,
-              "input": 2,
-              "output": 7.5,
-              "cacheRead": 0.09999999999999999,
-              "cacheWrite": 2.5
-            }
-          ],
-          "blended": 2
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "openai/gpt-6.1-terra",
-        "cost": {
-          "input": 1,
-          "output": 5,
-          "cacheRead": 0.05,
-          "cacheWrite": 1.25,
-          "tiers": [
-            {
-              "inputTokensAbove": 272000,
-              "input": 2,
-              "output": 7.5,
-              "cacheRead": 0.1,
-              "cacheWrite": 2.5
-            }
-          ]
-        },
-        "contextWindow": 1050000,
-        "maxTokens": 128000
-      },
-      "popularity": {
         "rank": 30,
         "metric": "tokens",
-        "value": 1107793062927,
-        "tokens": 1107793062927,
-        "requests": 45984298
+        "value": 1198682510352,
+        "tokens": 1198682510352,
+        "requests": 58446943
       }
     },
     {
@@ -1324,7 +1284,7 @@
         "providerTag": "chutes/mxfp4",
         "input": 0.765,
         "output": 2.3850000000000002,
-        "cacheRead": 0.025627499999999998,
+        "cacheRead": 0.0294525,
         "cacheWrite": 0,
         "tiers": [],
         "discount": 0.1,
@@ -1345,18 +1305,18 @@
         "cost": {
           "input": 0.765,
           "output": 2.385,
-          "cacheRead": 0.025627,
+          "cacheRead": 0.029452,
           "cacheWrite": 0
         },
         "contextWindow": 1048576,
         "maxTokens": 131072
       },
       "popularity": {
-        "rank": 14,
+        "rank": 11,
         "metric": "tokens",
-        "value": 3162064608057,
-        "tokens": 3162064608057,
-        "requests": 20368647
+        "value": 3472717214784,
+        "tokens": 3472717214784,
+        "requests": 21529054
       }
     },
     {
@@ -1368,7 +1328,7 @@
       "router": false,
       "freeVariant": false,
       "context": 1048576,
-      "maxOutput": 131072,
+      "maxOutput": 943718,
       "reasoning": true,
       "tools": true,
       "vision": true,
@@ -1407,11 +1367,66 @@
         "maxTokens": 131072
       },
       "popularity": {
-        "rank": 19,
+        "rank": 18,
         "metric": "tokens",
-        "value": 1874780042974,
-        "tokens": 1874780042974,
-        "requests": 23417329
+        "value": 2280716256304,
+        "tokens": 2280716256304,
+        "requests": 25252754
+      }
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "name": "MoonshotAI: Kimi K3.1 Pro",
+      "canonicalSlug": "moonshotai/kimi-k3.1-pro-20261023",
+      "batch": false,
+      "alias": false,
+      "router": false,
+      "freeVariant": false,
+      "context": 1048576,
+      "maxOutput": 943718,
+      "reasoning": true,
+      "tools": true,
+      "vision": true,
+      "free": false,
+      "pricing": {
+        "provider": "Fireworks",
+        "providerSlug": "fireworks",
+        "providerTag": "fireworks/spot",
+        "input": 1,
+        "output": 5,
+        "cacheRead": 0.09999999999999999,
+        "cacheWrite": 0,
+        "tiers": [],
+        "discount": 0,
+        "savingsPct": 0.09696353990292361,
+        "blended": 2,
+        "list": {
+          "input": 0.253,
+          "output": 8.1,
+          "cacheRead": 0.18,
+          "cacheWrite": 0,
+          "tiers": [],
+          "blended": 2.21475
+        }
+      },
+      "pi": {
+        "provider": "openrouter",
+        "id": "moonshotai/kimi-k3.1-pro",
+        "cost": {
+          "input": 0.2403,
+          "output": 8.1523,
+          "cacheRead": 0.2,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 943718
+      },
+      "popularity": {
+        "rank": 6,
+        "metric": "tokens",
+        "value": 6720259193722,
+        "tokens": 6720259193722,
+        "requests": 96996785
       }
     },
     {
@@ -1487,66 +1502,11 @@
         "maxTokens": 128000
       },
       "popularity": {
-        "rank": 23,
+        "rank": 27,
         "metric": "tokens",
-        "value": 1563126979212,
-        "tokens": 1563126979212,
-        "requests": 43795701
-      }
-    },
-    {
-      "id": "moonshotai/kimi-k3.1-pro",
-      "name": "MoonshotAI: Kimi K3.1 Pro",
-      "canonicalSlug": "moonshotai/kimi-k3.1-pro-20261023",
-      "batch": false,
-      "alias": false,
-      "router": false,
-      "freeVariant": false,
-      "context": 1048576,
-      "maxOutput": 693000,
-      "reasoning": true,
-      "tools": true,
-      "vision": true,
-      "free": false,
-      "pricing": {
-        "provider": "Wafer",
-        "providerSlug": "wafer",
-        "providerTag": "wafer/us",
-        "input": 0.253,
-        "output": 8.1,
-        "cacheRead": 0.18,
-        "cacheWrite": 0,
-        "tiers": [],
-        "discount": 0,
-        "savingsPct": 0,
-        "blended": 2.21475,
-        "list": {
-          "input": 0.253,
-          "output": 8.1,
-          "cacheRead": 0.18,
-          "cacheWrite": 0,
-          "tiers": [],
-          "blended": 2.21475
-        }
-      },
-      "pi": {
-        "provider": "openrouter",
-        "id": "moonshotai/kimi-k3.1-pro",
-        "cost": {
-          "input": 0.2403,
-          "output": 8.1523,
-          "cacheRead": 0.2,
-          "cacheWrite": 0
-        },
-        "contextWindow": 1048576,
-        "maxTokens": 943718
-      },
-      "popularity": {
-        "rank": 6,
-        "metric": "tokens",
-        "value": 5913882225554,
-        "tokens": 5913882225554,
-        "requests": 84015424
+        "value": 1481773931528,
+        "tokens": 1481773931528,
+        "requests": 32985215
       }
     },
     {
@@ -1597,11 +1557,11 @@
         "maxTokens": 65536
       },
       "popularity": {
-        "rank": 10,
+        "rank": 14,
         "metric": "tokens",
-        "value": 3551005412102,
-        "tokens": 3551005412102,
-        "requests": 32032369
+        "value": 3234457153541,
+        "tokens": 3234457153541,
+        "requests": 30929008
       }
     },
     {
@@ -1654,9 +1614,9 @@
       "popularity": {
         "rank": 15,
         "metric": "tokens",
-        "value": 3098125863512,
-        "tokens": 3098125863512,
-        "requests": 67453880
+        "value": 3096125392503,
+        "tokens": 3096125392503,
+        "requests": 65155975
       }
     },
     {
@@ -1734,9 +1694,9 @@
       "popularity": {
         "rank": 17,
         "metric": "tokens",
-        "value": 2629436030679,
-        "tokens": 2629436030679,
-        "requests": 45630195
+        "value": 2805255438556,
+        "tokens": 2805255438556,
+        "requests": 48400217
       }
     },
     {
@@ -1789,9 +1749,9 @@
       "popularity": {
         "rank": 3,
         "metric": "tokens",
-        "value": 10211836476538,
-        "tokens": 10211836476538,
-        "requests": 79375935
+        "value": 10813605181949,
+        "tokens": 10813605181949,
+        "requests": 84435185
       }
     },
     {
@@ -1842,11 +1802,11 @@
         "maxTokens": 128000
       },
       "popularity": {
-        "rank": 28,
+        "rank": 29,
         "metric": "tokens",
-        "value": 1237637960546,
-        "tokens": 1237637960546,
-        "requests": 7471846
+        "value": 1350338169809,
+        "tokens": 1350338169809,
+        "requests": 8733759
       }
     }
   ]
