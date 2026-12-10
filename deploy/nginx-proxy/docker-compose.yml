@@ -1,0 +1,52 @@
+services:
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:latest
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs
+      - ./vhost:/etc/nginx/vhost
+      - ./html:/usr/share/nginx/html
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      - nginx-proxy-letsencrypt:/etc/nginx/acme
+    labels:
+      - "com.github.nginx-proxy.nginx"
+    networks:
+      nginx-proxy:
+        aliases:
+          - nginx-proxy
+    environment:
+      - DEFAULT_HOST=-
+      - SSL_CERT_DIR=/etc/nginx/certs
+
+  letsencrypt:
+    image: nginxproxy/acme-companion:latest
+    container_name: nginx-proxy-letsencrypt
+    restart: unless-stopped
+    volumes_from:
+      - nginx-proxy
+    volumes:
+      - ./acme:/etc/acme.sh
+      - nginx-proxy-letsencrypt-vol:/var/lib/letsencrypt
+      - nginx-proxy-letsencrypt-vol:/etc/letsencrypt
+      - nginx-proxy-letsencrypt-vol:/var/log/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - nginx-proxy
+    environment:
+      - DEFAULT_EMAIL=admin@big-vibe.work.gd
+      - DEFAULT_HOST=-
+      - NGINX_PROXY_NETWORK=nginx-proxy
+      # STAGING=1  # для тестов; раскомментировать чтобы не ловить rate-limit
+
+networks:
+  nginx-proxy:
+    name: nginx-proxy
+    driver: bridge
+
+volumes:
+  nginx-proxy-letsencrypt-vol:
+  nginx-proxy-letsencrypt:
