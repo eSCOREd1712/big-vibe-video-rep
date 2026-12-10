@@ -1,0 +1,9 @@
+node_modules
+dist
+.pi
+.git
+.DS_Store
+*.log
+tools/out
+docs
+deploy.sh

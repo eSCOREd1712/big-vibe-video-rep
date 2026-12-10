@@ -6,14 +6,14 @@
 
 ```bash
 npm install
-npm run dev      # http://localhost:3001
+npm run dev      # http://localhost:3000
 ```
 
 Сборка и предпросмотр:
 
 ```bash
 npm run build    # dist/
-npm run preview  # http://localhost:3001
+npm run preview  # http://localhost:3000
 ```
 
 Требуется Node.js `^20.19.0` или `>=22.12.0`.
@@ -32,7 +32,7 @@ npm run preview  # http://localhost:3001
 
 ```
 index.html                  точка входа (только <div id="app">)
-vite.config.js              плагины Vue + Tailwind, алиас @, порт 3001
+vite.config.js              плагины Vue + Tailwind, алиас @, порт 3000
 src/main.js                 createApp + глобальные стили
 src/App.vue                 шапка, список, пустые состояния
 src/style.css               Tailwind + тема + анимации (чекбокс, появление)

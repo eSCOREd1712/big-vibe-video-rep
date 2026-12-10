@@ -14,10 +14,10 @@ export default defineConfig({
     // true === 0.0.0.0: сервер доступен из локальной сети, HMR работает при
     // открытии сайта по IP (Vite сам подставляет адрес в websocket).
     host: true,
-    port: 3001,
+    port: 3000,
   },
   preview: {
     host: true,
-    port: 3001,
+    port: 3000,
   },
 });
