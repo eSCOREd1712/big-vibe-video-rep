@@ -11,12 +11,12 @@ const { tasks, filter, filters, activeCount, doneCount, counts, visibleTasks, ad
 
 const subtitle = computed(() => {
   const total = tasks.value.length;
-  if (total === 0) return 'Пока пусто — добавьте первую задачу';
+  if (total === 0) return '1234 Пока пусто — добавьте первую задачу';
   return `${total} ${plural(total, 'задача', 'задачи', 'задач')}, выполнено ${doneCount.value}`;
 });
 
 const emptyMessage = computed(() =>
-  tasks.value.length === 0 ? '12333 Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
+  tasks.value.length === 0 ? 'Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
 );
 </script>
 
