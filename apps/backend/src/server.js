@@ -1,8 +1,17 @@
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { tasksRepo } from './db.js';
+import { db, tasksRepo } from './db.js';
 import { serveStatic } from './static.js';
+import {
+  AuthError,
+  clearSessionCookie,
+  currentUser,
+  destroySession,
+  login,
+  register,
+  sessionCookie,
+} from './auth.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -14,11 +23,12 @@ const HAS_DIST = existsSync(DIST);
 
 // ---------- утилиты ----------
 
-function send(res, status, data) {
+function send(res, status, data, extraHeaders = {}) {
   const body = data === undefined ? '' : JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(body);
 }
@@ -48,30 +58,71 @@ function readBody(req) {
   });
 }
 
-// ---------- роутер /api ----------
+// ---------- роутер /api/auth ----------
 
-async function handleApi(req, res, pathname) {
+async function handleAuth(req, res, pathname) {
   const method = req.method;
 
-  if (method === 'GET' && pathname === '/api/health') {
-    return send(res, 200, { ok: true });
+  if (method === 'POST' && pathname === '/api/auth/register') {
+    const { email, password } = await readBody(req);
+    const { user, session } = register(email, password);
+    return send(res, 201, { user }, { 'Set-Cookie': session.header });
   }
 
+  if (method === 'POST' && pathname === '/api/auth/login') {
+    const { email, password } = await readBody(req);
+    const { user, session } = login(email, password);
+    return send(res, 200, { user }, { 'Set-Cookie': session.header });
+  }
+
+  if (method === 'GET' && pathname === '/api/auth/me') {
+    const user = currentUser(req);
+    if (!user) return send(res, 401, { error: 'не авторизован' });
+    return send(res, 200, { user: { id: user.id, email: user.email } });
+  }
+
+  if (method === 'POST' && pathname === '/api/auth/logout') {
+    destroySession(req);
+    return send(res, 204, undefined, { 'Set-Cookie': clearSessionCookie() });
+  }
+
+  return send(res, 404, { error: 'неизвестный API-маршрут' });
+}
+
+// ---------- роутер /api/tasks (только для владельца сессии) ----------
+
+function requireUser(req, res) {
+  const user = currentUser(req);
+  if (!user) {
+    send(res, 401, { error: 'не авторизован' });
+    return null;
+  }
+  return user;
+}
+
+async function handleTasks(req, res, pathname) {
+  const user = requireUser(req, res);
+  if (!user) return;
+  const userId = user.id;
+  const method = req.method;
+
   if (pathname === '/api/tasks') {
-    if (method === 'GET') return send(res, 200, tasksRepo.list());
+    if (method === 'GET') return send(res, 200, tasksRepo.list(userId));
 
     if (method === 'POST') {
       const body = await readBody(req);
       const text = typeof body.text === 'string' ? body.text.trim() : '';
       if (!text) return send(res, 400, { error: 'поле text обязательно и не может быть пустым' });
       if (text.length > 500) return send(res, 400, { error: 'текст задачи длиннее 500 символов' });
-      return send(res, 201, tasksRepo.create(text));
+      return send(res, 201, tasksRepo.create(text, userId));
     }
 
     if (method === 'DELETE') {
       const url = new URL(req.url, 'http://x');
       if (url.searchParams.get('done') === 'true') {
-        const removed = tasksRepo.removeDone();
+        const removed = db
+          .prepare('DELETE FROM tasks WHERE user_id = ? AND done = 1')
+          .run(userId).changes;
         return send(res, 200, { removed });
       }
       return send(res, 400, { error: 'поддерживается только DELETE /api/tasks?done=true' });
@@ -83,7 +134,7 @@ async function handleApi(req, res, pathname) {
     const id = Number(taskMatch[1]);
 
     if (method === 'GET') {
-      const task = tasksRepo.get(id);
+      const task = tasksRepo.get(id, userId);
       return task ? send(res, 200, task) : send(res, 404, { error: 'задача не найдена' });
     }
 
@@ -97,12 +148,12 @@ async function handleApi(req, res, pathname) {
         patch.text = text;
       }
       if (body.done !== undefined) patch.done = !!body.done;
-      const task = tasksRepo.update(id, patch);
+      const task = tasksRepo.update(id, userId, patch);
       return task ? send(res, 200, task) : send(res, 404, { error: 'задача не найдена' });
     }
 
     if (method === 'DELETE') {
-      return tasksRepo.remove(id)
+      return tasksRepo.remove(id, userId)
         ? send(res, 204)
         : send(res, 404, { error: 'задача не найдена' });
     }
@@ -117,8 +168,13 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://x').pathname;
 
   try {
+    if (pathname.startsWith('/api/auth/')) {
+      await handleAuth(req, res, pathname);
+      return;
+    }
+
     if (pathname.startsWith('/api/')) {
-      await handleApi(req, res, pathname);
+      await handleTasks(req, res, pathname);
       return;
     }
 
@@ -130,12 +186,21 @@ const server = createServer(async (req, res) => {
     send(res, 200, {
       name: 'big-vibe-video API',
       hint: 'dist не собран — API работает, статику в dev раздаёт Vite',
-      endpoints: ['GET /api/health', 'GET|POST /api/tasks', 'GET|PATCH|DELETE /api/tasks/:id', 'DELETE /api/tasks?done=true'],
+      endpoints: [
+        'POST /api/auth/register|login|logout',
+        'GET /api/auth/me',
+        'GET|POST /api/tasks',
+        'GET|PATCH|DELETE /api/tasks/:id',
+        'DELETE /api/tasks?done=true',
+      ],
     });
   } catch (err) {
+    if (err instanceof AuthError) {
+      return send(res, err.status, { error: err.message });
+    }
     const message = err.message || 'internal error';
     const status = message.includes('invalid json') || message.includes('payload too large') ? 400 : 500;
-    if (status === 500) console.error(`[api] ${method} ${pathname}:`, err);
+    if (status === 500) console.error(`[api] ${req.method} ${pathname}:`, err);
     if (!res.headersSent) send(res, status, { error: message });
     else res.end();
   }

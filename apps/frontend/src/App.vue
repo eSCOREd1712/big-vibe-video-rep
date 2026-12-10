@@ -1,17 +1,27 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import FilterBar from '@/components/FilterBar.vue';
+import LoginForm from '@/components/LoginForm.vue';
+import RegisterForm from '@/components/RegisterForm.vue';
 import TaskForm from '@/components/TaskForm.vue';
 import TaskItem from '@/components/TaskItem.vue';
+import { useAuth } from '@/composables/useAuth';
 import { useTasks } from '@/composables/useTasks';
 import { plural } from '@/utils/plural';
 
+const auth = useAuth();
 const {
   tasks, filter, filters, activeCount, doneCount, counts, visibleTasks,
-  loading, error, refresh, addTask, updateTask, removeTask, clearDone,
+  loading, error, refresh, reset, addTask, updateTask, removeTask, clearDone,
 } = useTasks();
 
-refresh();
+// 'login' | 'register' — какой экран показывать неавторизованному
+const authScreen = ref('login');
+
+onMounted(async () => {
+  await auth.init();
+  if (auth.user.value) refresh();
+});
 
 const subtitle = computed(() => {
   const total = tasks.value.length;
@@ -22,10 +32,37 @@ const subtitle = computed(() => {
 const emptyMessage = computed(() =>
   tasks.value.length === 0 ? 'Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
 );
+
+async function handleLogin({ email, password }) {
+  await auth.login(email, password);
+  refresh();
+}
+
+async function handleRegister({ email, password }) {
+  await auth.register(email, password);
+  refresh();
+}
+
+async function handleLogout() {
+  await auth.logout();
+  reset(); // чужие задачи следующего пользователя не должны мелькнуть
+}
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
+  <!-- Неавторизованный: вход / регистрация -->
+  <template v-if="auth.ready.value && !auth.user.value">
+    <LoginForm v-if="authScreen === 'login'" :on-submit="handleLogin" @switch="authScreen = 'register'" />
+    <RegisterForm v-else :on-submit="handleRegister" @switch="authScreen = 'login'" />
+  </template>
+
+  <!-- Ожидание проверки сессии -->
+  <main v-else-if="!auth.ready.value" class="flex min-h-screen items-center justify-center">
+    <p class="text-sm text-slate-500">Проверяю сессию…</p>
+  </main>
+
+  <!-- Авторизованный: список задач пользователя -->
+  <main v-else class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
     <!-- Header -->
     <header class="mb-8 flex items-end justify-between gap-4">
       <div>
@@ -34,9 +71,20 @@ const emptyMessage = computed(() =>
         </h1>
         <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
       </div>
-      <div class="shrink-0 text-right">
-        <div class="text-2xl font-semibold tabular-nums text-indigo-300">{{ activeCount }}</div>
-        <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
+      <div class="flex shrink-0 items-center gap-3">
+        <div class="text-right">
+          <div class="text-2xl font-semibold tabular-nums text-indigo-300">{{ activeCount }}</div>
+          <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
+        </div>
+        <div class="h-10 w-px bg-white/10" aria-hidden="true"></div>
+        <div class="text-right">
+          <div class="max-w-40 truncate text-sm text-slate-300">{{ auth.user.value.email }}</div>
+          <button
+            type="button"
+            class="text-[11px] uppercase tracking-widest text-slate-500 transition hover:text-rose-300"
+            @click="handleLogout"
+          >Выйти</button>
+        </div>
       </div>
     </header>
 
@@ -76,9 +124,5 @@ const emptyMessage = computed(() =>
     >
       {{ emptyMessage }}
     </p>
-
-    <footer class="mt-auto pt-10 text-center text-[11px] text-slate-600">
-      Двойной клик по тексту — редактировать · Enter — сохранить · Esc — отмена
-    </footer>
   </main>
 </template>

@@ -60,7 +60,7 @@ function cancel() {
     <span
       v-else
       class="todo-text min-w-0 flex-1 break-words text-[15px] leading-snug"
-      :class="done ? 'text-slate-500 line-through' : ''"
+      :class="done ? 'text-slate-500 line-through' : 'text-slate-100'"
       @dblclick="startEdit"
     >{{ text }}</span>
 

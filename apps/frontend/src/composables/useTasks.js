@@ -19,14 +19,17 @@ async function api(path, { method = 'GET', body } = {}) {
     } catch {
       /* тело не JSON — оставляем HTTP-статус */
     }
-    throw new Error(message);
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
   }
   return res.status === 204 ? null : res.json();
 }
 
 /**
  * Состояние todo-листа: задачи приходят с backend (/api/tasks),
- * на сервере хранятся в SQLite (общая таблица на всех).
+ * на сервере хранятся в SQLite — только задачи текущего пользователя.
+ * Загрузка возможна только при активной сессии (см. useAuth).
  */
 export function useTasks() {
   const tasks = ref([]);
@@ -64,6 +67,14 @@ export function useTasks() {
     } finally {
       loading.value = false;
     }
+  }
+
+  /** Сбросить локальное состояние (при logout — на экране уже другой пользователь). */
+  function reset() {
+    tasks.value = [];
+    filter.value = 'all';
+    error.value = null;
+    loading.value = true;
   }
 
   async function addTask(text) {
@@ -119,6 +130,7 @@ export function useTasks() {
     doneCount,
     visibleTasks,
     refresh,
+    reset,
     addTask,
     updateTask,
     removeTask,
