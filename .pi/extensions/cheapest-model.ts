@@ -1,8 +1,8 @@
 /**
  * cheapest-model — подсказывает и переключает pi на самые дешёвые модели OpenRouter.
  *
- * Работает поверх ранкинга, который строит `tools/openrouter-cheapest.mjs`
- * (tools/out/openrouter-ranking.json): цены со скидками площадок, отсортированы
+ * Работает поверх ранкинга, который строит `scripts/openrouter-cheapest.mjs`
+ * (scripts/out/openrouter-ranking.json): цены со скидками площадок, отсортированы
  * от дешёвых к дорогим.
  *
  * Команды:
@@ -18,8 +18,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
 
-const SCRIPT_REL = join('tools', 'openrouter-cheapest.mjs');
-const RANKING_REL = join('tools', 'out', 'openrouter-ranking.json');
+const SCRIPT_REL = join('scripts', 'openrouter-cheapest.mjs');
+const RANKING_REL = join('scripts', 'out', 'openrouter-ranking.json');
 const STALE_HOURS = 6;
 const DEFAULT_TOP_N = 20;
 /** Как собирать ранкинг: топ-N OpenRouter Model Rankings, затем сортировка по цене. */
@@ -59,13 +59,15 @@ interface Ranking {
 }
 
 /**
- * Корни поиска: сначала глобальный корень pi (`.pi/agent` → `~/.pi`), затем cwd.
- * Глобальный `~/.pi/tools/openrouter-cheapest.mjs` — канонический, поэтому он
+ * Корни поиска: сначала глобальный pi-каталог (`~/.pi/agent`), затем его корень
+ * `~/.pi` (legacy `~/.pi/tools/`), затем cwd.
+ * Глобальный `~/.pi/agent/scripts/openrouter-cheapest.mjs` — канонический, поэтому он
  * выигрывает у устаревших копий внутри проектов.
  */
 function projectRoots(ctx: ExtensionContext): string[] {
   const roots: string[] = [];
   try {
+    roots.push(getAgentDir());
     roots.push(dirname(getAgentDir()));
   } catch {
     /* getAgentDir недоступен — обойдёмся cwd */
@@ -122,7 +124,7 @@ function labelFor(row: RankingRow, index: number): string {
 async function runScript(pi: ExtensionAPI, ctx: ExtensionContext, extraArgs: string[] = REFRESH_ARGS): Promise<Ranking | null> {
   const script = locate(ctx, SCRIPT_REL);
   if (!script) {
-    ctx.ui.notify(`Не найден ${SCRIPT_REL} — ожидается ~/.pi/tools/openrouter-cheapest.mjs`, 'error');
+    ctx.ui.notify(`Не найден ${SCRIPT_REL} — ожидается ~/.pi/agent/scripts/openrouter-cheapest.mjs`, 'error');
     return null;
   }
   safe(() => ctx.ui.setStatus(STATUS_KEY, 'обновляю тарифы OpenRouter…'));
