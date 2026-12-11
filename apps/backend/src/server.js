@@ -168,6 +168,11 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://x').pathname;
 
   try {
+    // публичный health-проверка (docker healthcheck, деплой, мониторинг)
+    if (pathname === '/api/health') {
+      return send(res, 200, { status: 'ok' });
+    }
+
     if (pathname.startsWith('/api/auth/')) {
       await handleAuth(req, res, pathname);
       return;

@@ -34,6 +34,12 @@ afterAll(async () => {
 });
 
 describe('аутентификация', () => {
+  test('health публичный: 200 без сессии', async () => {
+    const res = await anonymous('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ status: 'ok' });
+  });
+
   test('регистрация: 201, пользователь в ответе, httpOnly cookie-сессия', async () => {
     const oneOff = backend.makeClient();
     const res = await oneOff('/api/auth/register', {
