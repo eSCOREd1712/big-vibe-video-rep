@@ -117,10 +117,15 @@ for i in $(seq 1 6); do
   [ "$HTTP_CODE" = "200" ] && break
   sleep 5
 done
-API_CODE=$(ssh -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://$DOMAIN/api/health --max-time 15 --insecure" || true)
-if [ "$HTTP_CODE" = "200" ]; then
+API_CODE=""
+for i in $(seq 1 6); do
+  API_CODE=$(ssh -o BatchMode=yes -i "$SSH_KEY" -p "$PORT" "$USER@$HOST" "curl -s -o /dev/null -w '%{http_code}' https://$DOMAIN/api/health --max-time 15 --insecure" || true)
+  [ "$API_CODE" = "200" ] && break
+  sleep 5
+done
+if [ "$HTTP_CODE" = "200" ] && [ "$API_CODE" = "200" ]; then
   echo "ГОТОВО: приложение развёрнуто на https://$DOMAIN (HTTP $HTTP_CODE, API $API_CODE)"
 else
-  echo "ОШИБКА: приложение не отвечает по HTTPS (HTTP $HTTP_CODE)" >&2
+  echo "ОШИБКА: проверка не прошла — / -> $HTTP_CODE, /api/health -> $API_CODE (ожидалось 200/200)" >&2
   exit 1
 fi
