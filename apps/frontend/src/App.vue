@@ -118,14 +118,14 @@ function onRenamed() {
   <!-- Авторизованный: список задач пользователя -->
   <main v-else class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
     <!-- Header -->
-    <header class="mb-8 flex items-end justify-between gap-4">
+    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
           <span class="bg-linear-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
         </h1>
         <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
       </div>
-      <div class="flex shrink-0 items-center gap-3">
+      <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
         <div class="text-right">
           <div class="text-2xl font-semibold tabular-nums text-indigo-300">{{ activeCount }}</div>
           <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
