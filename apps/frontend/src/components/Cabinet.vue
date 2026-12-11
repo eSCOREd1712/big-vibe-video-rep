@@ -28,6 +28,31 @@ async function loadStats() {
 
 onMounted(loadStats);
 
+// ---------- смена имени (ТЗ 06) ----------
+// Поле предзаполнено текущим именем; в БД может быть пусто (старые пользователи) —
+// тогда поле пустое, просто вводим новое и сохраняем.
+const newName = ref(props.me.name ?? '');
+const renaming = ref(false);
+const renameError = ref('');
+const renameSuccess = ref('');
+
+async function submitRename() {
+  renameSuccess.value = '';
+  renameError.value = '';
+  renaming.value = true;
+  try {
+    await auth.renameName(newName.value);
+    renameSuccess.value = 'имя изменено';
+    // имя обновилось везде через реактивность auth.user (App.vue передаёт :me)
+  } catch (err) {
+    // 400 — ошибка в форме; 401 — сессию уже завершил renameName по общим
+    // правилам ТЗ 04 (вид переключится на форму входа, баннер тут не нужен)
+    renameError.value = err.message || 'не удалось изменить имя';
+  } finally {
+    renaming.value = false;
+  }
+}
+
 // ---------- смена пароля ----------
 const oldPassword = ref('');
 const newPassword = ref('');
@@ -101,6 +126,42 @@ async function submitChange() {
       </div>
       <p v-if="statsError" class="mt-2 text-xs text-rose-300">{{ statsError }}</p>
     </div>
+
+    <!-- Смена имени (ТЗ 06) -->
+    <form
+      class="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5"
+      @submit.prevent="submitRename"
+    >
+      <h2 class="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-400">Сменить имя</h2>
+
+      <label class="mb-4 block">
+        <span class="mb-1 block text-xs text-slate-400">Имя</span>
+        <input
+          v-model="newName"
+          type="text"
+          required
+          autocomplete="name"
+          class="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-indigo-400"
+        />
+      </label>
+
+      <p v-if="renameError" class="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        {{ renameError }}
+      </p>
+      <p v-else-if="renameSuccess" class="mb-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+        {{ renameSuccess }}
+      </p>
+
+      <button
+        type="submit"
+        :disabled="renaming"
+        class="w-full rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:opacity-50"
+      >
+        {{ renaming ? 'Сохраняю…' : 'Сохранить' }}
+      </button>
+
+      <p class="mt-3 text-xs text-slate-500">Имя обязательно и не длиннее 100 символов.</p>
+    </form>
 
     <!-- Смена пароля -->
     <form

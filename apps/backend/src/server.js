@@ -12,6 +12,7 @@ import {
   register,
   sessionCookie,
   changePassword,
+  renameMe,
   revokedSessionReason,
 } from './auth.js';
 import { listUsers, renameUser, removeUser, setPassword, requireAdmin } from './admin.js';
@@ -117,6 +118,15 @@ async function handleAuth(req, res, pathname) {
     const { oldPassword, newPassword } = await readBody(req);
     changePassword(user.id, user.token, oldPassword, newPassword);
     return send(res, 200, { ok: true });
+  }
+
+  // ТЗ 06: пользователь меняет своё имя. id — только из сессии,
+  // cookie не трогаем (сессия живёт дальше).
+  if (method === 'PATCH' && pathname === '/api/auth/name') {
+    const user = currentUser(req);
+    if (!user) return send(res, 401, unauthorizedBody(req));
+    const body = await readBody(req);
+    return send(res, 200, { user: renameMe(user, body.name) });
   }
 
   return send(res, 404, { error: 'неизвестный API-маршрут' });
@@ -297,6 +307,7 @@ const server = createServer(async (req, res) => {
         'PATCH /api/admin/users/:id/password',
         'DELETE /api/admin/users/:id',
         'PATCH /api/auth/password',
+        'PATCH /api/auth/name',
         'GET /api/stats/me',
       ],
     });

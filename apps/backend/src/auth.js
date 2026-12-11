@@ -11,6 +11,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const REVOKED_REASON = 'password_changed_by_admin';
 const REVOKED_TTL_DAYS = 30;
 
+// ТЗ 06: максимальная длина имени — одна константа на все ручки переименования
+// (своей у пользователя и админской), магическое число не дублируется.
+export const NAME_MAX_LENGTH = 100;
+
 // ---------- пароли (scrypt, zero-dep) ----------
 
 export function hashPassword(password) {
@@ -215,6 +219,23 @@ export function changePassword(userId, currentToken, oldPassword, newPassword) {
 
   usersRepo.setPassword(userId, hashPassword(newPassword));
   sessionsRepo.removeOthers(userId, currentToken);
+}
+
+/**
+ * Смена имени самим пользователем (ТЗ 06). Правила сознательно отличаются от
+ * админских (parseName в admin.js): имя обязательно — пустое после trim это
+ * 400 «имя не может быть пустым», а не сброс в «не задано».
+ * id берётся только из сессии (user.id), поля тела (id/email) игнорируются.
+ * Возвращает пользователя в той же форме, что login() и /api/auth/me.
+ */
+export function renameMe(user, rawName) {
+  if (typeof rawName !== 'string') throw new AuthError(400, 'поле name обязательно');
+  const name = rawName.trim();
+  if (name === '') throw new AuthError(400, 'имя не может быть пустым');
+  if (name.length > NAME_MAX_LENGTH) {
+    throw new AuthError(400, `имя длиннее ${NAME_MAX_LENGTH} символов`);
+  }
+  return usersRepo.setName(user.id, name);
 }
 
 export class AuthError extends Error {

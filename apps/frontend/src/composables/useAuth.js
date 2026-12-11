@@ -93,6 +93,24 @@ async function changePassword(oldPassword, newPassword) {
   await api('/api/auth/password', { method: 'PATCH', body: { oldPassword, newPassword } });
 }
 
+/**
+ * Смена своего имени (ТЗ 06). Ответ — объект user той же формы, что в /me:
+ * присваиваем напрямую, имя сразу обновляется в шапке, кабинете и админ-панели
+ * (везде реактивность auth.user). 401 — сессии больше нет: завершаем по общим
+ * правилам ТЗ 04 (форма входа, надпись если сессию убил админ сменой пароля).
+ */
+async function renameName(name) {
+  try {
+    const data = await api('/api/auth/name', { method: 'PATCH', body: { name } });
+    user.value = data.user;
+  } catch (err) {
+    if (err?.status === 401) {
+      endSession(err.code === 'password_changed_by_admin' ? SESSION_ENDED_BY_ADMIN : null);
+    }
+    throw err;
+  }
+}
+
 /** Перечитать текущего пользователя (например, после смены имени админом). */
 async function refresh() {
   if (!user.value) return;
@@ -116,6 +134,7 @@ export function useAuth() {
     register,
     logout,
     changePassword,
+    renameName,
     refresh,
     endSession,
   };

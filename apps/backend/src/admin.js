@@ -1,12 +1,10 @@
 import { usersRepo } from './db.js';
-import { AuthError, setUserPasswordByAdmin } from './auth.js';
+import { AuthError, setUserPasswordByAdmin, NAME_MAX_LENGTH } from './auth.js';
 
 /**
  * Админ-операции ТЗ 02-admin. HTTP-обвязка (маршруты, тело запроса)
  * остаётся в server.js, здесь — проверка роли и работа с usersRepo.
  */
-
-const NAME_MAX_LENGTH = 100;
 
 /** Роль-проверка: только администратор, иначе 403. */
 export function requireAdmin(user) {
