@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { usersRepo, sessionsRepo } from './db.js';
+import { usersRepo, sessionsRepo, transaction } from './db.js';
 
 // ---------- константы (технические решения ТЗ 01-auth) ----------
 
@@ -86,7 +86,7 @@ export function currentUser(req) {
   const session = sessionsRepo.valid(token);
   if (!session) return null;
   const user = usersRepo.byId(session.userId);
-  return user ? { id: user.id, email: user.email, token } : null;
+  return user ? { ...user, token } : null;
 }
 
 /** Удалить сессию текущего пользователя (logout). */
@@ -106,7 +106,10 @@ export function register(emailRaw, password) {
   const email = emailRaw.trim().toLowerCase();
   if (usersRepo.byEmail(email)) throw new AuthError(409, 'пользователь с таким email уже зарегистрирован');
 
-  const user = usersRepo.create(email, hashPassword(password));
+  const passwordHash = hashPassword(password);
+  // Проверка «первый в пустой системе» и вставка — в одной транзакции,
+  // иначе два одновременных регистра оба получат is_admin.
+  const user = transaction(() => usersRepo.create(email, passwordHash, usersRepo.count() === 0));
 
   const session = sessionCookie();
   sessionsRepo.create(session.token, user.id, session.expiresAt);
@@ -130,7 +133,7 @@ export function login(emailRaw, password) {
   const session = sessionCookie();
   sessionsRepo.create(session.token, user.id, session.expiresAt);
   sessionsRepo.purgeExpired();
-  return { user: { id: user.id, email: user.email }, session };
+  return { user: { id: user.id, email: user.email, name: user.name ?? null, is_admin: !!user.is_admin }, session };
 }
 
 export class AuthError extends Error {

@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import AdminPanel from '@/components/AdminPanel.vue';
+import Denied from '@/components/Denied.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import LoginForm from '@/components/LoginForm.vue';
 import RegisterForm from '@/components/RegisterForm.vue';
@@ -17,10 +19,18 @@ const {
 
 // 'login' | 'register' — какой экран показывать неавторизованному
 const authScreen = ref('login');
+// 'tasks' | 'admin' — экран авторизованного (админ панель для админа)
+const view = ref('tasks');
+
+const displayName = computed(() => {
+  const user = auth.user.value;
+  return user?.name?.trim() || user?.email || '';
+});
 
 onMounted(async () => {
   await auth.init();
   if (auth.user.value) refresh();
+  // URL-состояние не используем — маршрутизация по состоянию сессии
 });
 
 const subtitle = computed(() => {
@@ -46,6 +56,24 @@ async function handleRegister({ email, password }) {
 async function handleLogout() {
   await auth.logout();
   reset(); // чужие задачи следующего пользователя не должны мелькнуть
+  view.value = 'tasks';
+}
+
+async function openAdmin() {
+  if (!auth.user.value?.is_admin) {
+    view.value = 'denied';
+    return;
+  }
+  view.value = 'admin';
+}
+
+function backToTasks() {
+  view.value = 'tasks';
+}
+
+function onRenamed() {
+  // админ изменил своё имя — обновляем шапку
+  auth.refresh();
 }
 </script>
 
@@ -60,6 +88,20 @@ async function handleLogout() {
   <main v-else-if="!auth.ready.value" class="flex min-h-screen items-center justify-center">
     <p class="text-sm text-slate-500">Проверяю сессию…</p>
   </main>
+
+  <!-- Не-админ открыл /admin -->
+  <Denied
+    v-else-if="auth.user.value && !auth.user.value.is_admin && view !== 'tasks'"
+    :email="displayName"
+  />
+
+  <!-- Админ: админ-панель -->
+  <AdminPanel
+    v-else-if="auth.user.value && auth.user.value.is_admin && view === 'admin'"
+    :me="auth.user.value"
+    @back="backToTasks"
+    @renamed="onRenamed"
+  />
 
   <!-- Авторизованный: список задач пользователя -->
   <main v-else class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
@@ -77,8 +119,18 @@ async function handleLogout() {
           <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
         </div>
         <div class="h-10 w-px bg-white/10" aria-hidden="true"></div>
+
+        <!-- Админ: кнопка в админ-панель -->
+        <button
+          v-if="auth.user.value.is_admin"
+          type="button"
+          class="max-w-36 truncate rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
+          :title="'Перейти в админ панель (админ: ' + displayName + ')'"
+          @click="openAdmin"
+        >Перейти в админ панель</button>
+
         <div class="text-right">
-          <div class="max-w-40 truncate text-sm text-slate-300">{{ auth.user.value.email }}</div>
+          <div class="max-w-40 truncate text-sm text-slate-300">{{ displayName }}</div>
           <button
             type="button"
             class="text-[11px] uppercase tracking-widest text-slate-500 transition hover:text-rose-300"

@@ -56,6 +56,18 @@ async function logout() {
   user.value = null;
 }
 
+/** Перечитать текущего пользователя (например, после смены имени админом). */
+async function refresh() {
+  if (!user.value) return;
+  try {
+    const data = await api('/api/auth/me');
+    user.value = data.user;
+  } catch {
+    user.value = null;
+    ready.value = false;
+  }
+}
+
 export function useAuth() {
-  return { user, ready, init, login, register, logout };
+  return { user, ready, init, login, register, logout, refresh };
 }

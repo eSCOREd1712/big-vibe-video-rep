@@ -22,6 +22,8 @@ db.exec(`
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     email         TEXT    NOT NULL UNIQUE,
     password_hash TEXT    NOT NULL,
+    name          TEXT,
+    is_admin      INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
     created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
@@ -61,9 +63,40 @@ function migrate() {
     console.log(`[db] миграция: удалено старых задач без владельца: ${orphaned}`);
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(user_id);');
+
+  // ТЗ 02-admin: роль и отображаемое имя пользователя. Добавление is_admin
+  // означает старую базу -> «чистый старт»: удаляем всех пользователей
+  // (каскад уносит их сессии и задачи), первый новый станет администратором.
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('is_admin')) {
+    db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1));");
+    db.exec('ALTER TABLE users ADD COLUMN name TEXT;');
+    const removed = db.prepare('DELETE FROM users').run().changes;
+    db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users', 'sessions', 'tasks');");
+    console.log(`[db] миграция 02-admin: удалено пользователей: ${removed} (чистый старт)`);
+  } else if (!userCols.includes('name')) {
+    db.exec('ALTER TABLE users ADD COLUMN name TEXT;');
+  }
 }
 
 migrate();
+
+/**
+ * Выполнить fn в транзакции BEGIN IMMEDIATE.
+ * Нужна регистрации: проверка «первый пользователь» и вставка должны быть
+ * атомарными, иначе два одновременных запроса оба станут администраторами.
+ */
+export function transaction(fn) {
+  db.exec('BEGIN IMMEDIATE;');
+  try {
+    const result = fn();
+    db.exec('COMMIT;');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    throw err;
+  }
+}
 
 /** Строка tasks из БД -> объект задачи для API. */
 function toTask(row) {
@@ -110,21 +143,68 @@ export const tasksRepo = {
 
 // ---------- пользователи ----------
 
+/** Строка users из БД -> объект пользователя для API. */
+function toUser(row) {
+  return { id: row.id, email: row.email, name: row.name ?? null, is_admin: !!row.is_admin };
+}
+
+const USER_COLUMNS = 'id, email, name, is_admin';
+
 export const usersRepo = {
   byEmail(email) {
-    return db.prepare('SELECT id, email, password_hash FROM users WHERE email = ?').get(email) || null;
+    return db
+      .prepare('SELECT id, email, password_hash, name, is_admin FROM users WHERE email = ?')
+      .get(email) || null;
   },
 
   byId(id) {
-    const row = db.prepare('SELECT id, email FROM users WHERE id = ?').get(id);
-    return row || null;
+    const row = db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).get(id);
+    return row ? toUser(row) : null;
   },
 
-  create(email, passwordHash) {
+  count() {
+    return db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  },
+
+  create(email, passwordHash, isAdmin = false) {
     const row = db
-      .prepare('INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id, email')
-      .get(email, passwordHash);
-    return row; // { id, email }
+      .prepare(`INSERT INTO users (email, password_hash, is_admin) VALUES (?, ?, ?) RETURNING ${USER_COLUMNS}`)
+      .get(email, passwordHash, isAdmin ? 1 : 0);
+    return toUser(row);
+  },
+
+  /** Все пользователи с количеством их задач (LEFT JOIN, без N+1). */
+  list() {
+    return db
+      .prepare(
+        `SELECT u.id, u.email, u.name, u.is_admin, u.created_at, COUNT(t.id) AS tasks_count
+         FROM users u
+         LEFT JOIN tasks t ON t.user_id = u.id
+         GROUP BY u.id
+         ORDER BY u.id`,
+      )
+      .all()
+      .map((row) => ({
+        id: row.id,
+        email: row.email,
+        name: row.name ?? null,
+        is_admin: !!row.is_admin,
+        createdAt: row.created_at,
+        tasksCount: row.tasks_count,
+      }));
+  },
+
+  /** Сменить имя; null — сброс (в UI показывается email). Возвращает обновлённого пользователя. */
+  setName(id, name) {
+    const row = db
+      .prepare(`UPDATE users SET name = ? WHERE id = ? RETURNING ${USER_COLUMNS}`)
+      .get(name, id);
+    return row ? toUser(row) : null;
+  },
+
+  /** Удалить пользователя; его сессии и задачи уходят каскадом (ON DELETE CASCADE). */
+  remove(id) {
+    return db.prepare('DELETE FROM users WHERE id = ?').run(id).changes > 0;
   },
 };
 

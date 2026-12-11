@@ -12,6 +12,7 @@ import {
   register,
   sessionCookie,
 } from './auth.js';
+import { listUsers, renameUser, removeUser, requireAdmin } from './admin.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -78,7 +79,7 @@ async function handleAuth(req, res, pathname) {
   if (method === 'GET' && pathname === '/api/auth/me') {
     const user = currentUser(req);
     if (!user) return send(res, 401, { error: 'не авторизован' });
-    return send(res, 200, { user: { id: user.id, email: user.email } });
+    return send(res, 200, { user: { id: user.id, email: user.email, name: user.name ?? null, is_admin: !!user.is_admin } });
   }
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
@@ -98,6 +99,34 @@ function requireUser(req, res) {
     return null;
   }
   return user;
+}
+
+// ---------- роутер /api/admin/users (только администратор) ----------
+
+async function handleAdmin(req, res, pathname) {
+  const method = req.method;
+  const user = currentUser(req);
+
+  if (method === 'GET' && pathname === '/api/admin/users') {
+    requireAdmin(user);
+    return send(res, 200, listUsers(user));
+  }
+
+  const match = pathname.match(/^\/api\/admin\/users\/(\d+)$/);
+  if (match) {
+    const id = Number(match[1]);
+    requireAdmin(user);
+    if (method === 'PATCH') {
+      const body = await readBody(req);
+      return send(res, 200, { user: renameUser(user, id, body.name) });
+    }
+    if (method === 'DELETE') {
+      removeUser(user, id);
+      return send(res, 204);
+    }
+  }
+
+  return send(res, 404, { error: 'неизвестный API-маршрут' });
 }
 
 async function handleTasks(req, res, pathname) {
@@ -178,6 +207,11 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (pathname.startsWith('/api/admin/')) {
+      await handleAdmin(req, res, pathname);
+      return;
+    }
+
     if (pathname.startsWith('/api/')) {
       await handleTasks(req, res, pathname);
       return;
@@ -197,6 +231,9 @@ const server = createServer(async (req, res) => {
         'GET|POST /api/tasks',
         'GET|PATCH|DELETE /api/tasks/:id',
         'DELETE /api/tasks?done=true',
+        'GET /api/admin/users',
+        'PATCH /api/admin/users/:id',
+        'DELETE /api/admin/users/:id',
       ],
     });
   } catch (err) {
