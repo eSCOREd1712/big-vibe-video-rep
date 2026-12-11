@@ -130,39 +130,17 @@ function onRenamed() {
 
   <!-- Авторизованный: список задач пользователя -->
   <main v-else class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
-    <!-- Header -->
-    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
-          <span class="bg-linear-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
-        </h1>
-        <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
-      </div>
-      <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
-        <div class="text-right">
-          <div class="text-2xl font-semibold tabular-nums text-indigo-300">{{ activeCount }}</div>
-          <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
+    <!-- Header: строка 1 — заголовок ↔ имя/«Выйти»; строка 2 — кабинет/админ; строка 3 — счётчик над формой -->
+    <header class="mb-8 flex flex-col gap-4">
+      <!-- Строка 1 -->
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+            <span class="bg-linear-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
+          </h1>
+          <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
         </div>
-        <div class="h-10 w-px bg-white/10" aria-hidden="true"></div>
-
-        <!-- Личный кабинет -->
-        <button
-          type="button"
-          class="max-w-32 truncate text-xs uppercase tracking-widest text-slate-400 transition hover:text-indigo-300"
-          title="Личный кабинет"
-          @click="openCabinet"
-        >личный кабинет</button>
-
-        <!-- Админ: кнопка в админ-панель -->
-        <button
-          v-if="auth.user.value.is_admin"
-          type="button"
-          class="max-w-36 truncate rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
-          :title="'Перейти в админ панель (админ: ' + displayName + ')'"
-          @click="openAdmin"
-        >Перейти в админ панель</button>
-
-        <div class="text-right">
+        <div class="ml-auto flex min-w-0 flex-col items-end gap-0.5">
           <div class="max-w-40 truncate text-sm text-slate-300">{{ displayName }}</div>
           <button
             type="button"
@@ -171,6 +149,32 @@ function onRenamed() {
           >Выйти</button>
         </div>
       </div>
+
+      <!-- Строка 2: две разные кнопки с фиксированным зазором -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Личный кабинет: рамка, нейтральный/indigo стиль -->
+        <button
+          type="button"
+          class="max-w-36 truncate rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
+          title="Личный кабинет"
+          @click="openCabinet"
+        >личный кабинет</button>
+
+        <!-- Админ: кнопка в админ-панель, красный акцент -->
+        <button
+          v-if="auth.user.value.is_admin"
+          type="button"
+          class="max-w-44 truncate rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
+          :title="'Перейти в админ панель (админ: ' + displayName + ')'"
+          @click="openAdmin"
+        >Перейти в админ панель</button>
+      </div>
+
+      <!-- Строка 3: счётчик невыполненных задач над формой добавления -->
+      <p class="text-sm text-slate-500">
+        <span class="font-medium tabular-nums text-slate-400">{{ activeCount }}</span>
+        {{ plural(activeCount, 'осталась', 'осталось', 'осталось') }}
+      </p>
     </header>
 
     <TaskForm @add="addTask" />
