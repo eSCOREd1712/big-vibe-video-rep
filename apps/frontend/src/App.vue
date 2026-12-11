@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import AdminNoticeModal from '@/components/AdminNoticeModal.vue';
 import AdminPanel from '@/components/AdminPanel.vue';
 import Cabinet from '@/components/Cabinet.vue';
 import Denied from '@/components/Denied.vue';
@@ -22,6 +23,11 @@ const {
 const authScreen = ref('login');
 // 'tasks' | 'admin' | 'cabinet' — экран авторизованного
 const view = ref('tasks');
+
+// Окно «Пароль изменён администратором» показывается после входа, пока флаг
+// установлен и пользователь не нажал «Понятно»; состояние — в памяти (ТЗ 04):
+// при следующем входе окно вернётся, пока пользователь не сменит пароль сам.
+const adminNoticeAcked = ref(false);
 
 const displayName = computed(() => {
   const user = auth.user.value;
@@ -46,11 +52,13 @@ const emptyMessage = computed(() =>
 
 async function handleLogin({ email, password }) {
   await auth.login(email, password);
+  adminNoticeAcked.value = false; // окно уведомления — заново на каждую сессию
   refresh();
 }
 
 async function handleRegister({ email, password }) {
   await auth.register(email, password);
+  adminNoticeAcked.value = false;
   refresh();
 }
 
@@ -85,7 +93,12 @@ function onRenamed() {
 <template>
   <!-- Неавторизованный: вход / регистрация -->
   <template v-if="auth.ready.value && !auth.user.value">
-    <LoginForm v-if="authScreen === 'login'" :on-submit="handleLogin" @switch="authScreen = 'register'" />
+    <LoginForm
+      v-if="authScreen === 'login'"
+      :on-submit="handleLogin"
+      :notice="auth.sessionEnded.value || ''"
+      @switch="authScreen = 'register'"
+    />
     <RegisterForm v-else :on-submit="handleRegister" @switch="authScreen = 'login'" />
   </template>
 
@@ -197,4 +210,10 @@ function onRenamed() {
       {{ emptyMessage }}
     </p>
   </main>
+
+  <!-- Окно «Пароль изменён администратором»: закрывается только «Понятно» (ТЗ 04) -->
+  <AdminNoticeModal
+    v-if="auth.user.value?.password_changed_by_admin && !adminNoticeAcked"
+    @ack="adminNoticeAcked = true"
+  />
 </template>

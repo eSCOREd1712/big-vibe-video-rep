@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { SESSION_ENDED_BY_ADMIN, useAuth } from './useAuth';
 
 const API = '/api/tasks';
 
@@ -37,6 +38,20 @@ export function useTasks() {
   const loading = ref(true);
   const error = ref(null);
 
+  const { endSession } = useAuth();
+
+  /**
+   * Ошибка API: 401 — сессии больше нет (например, пароль сменил админ),
+   * переводим на форму входа вместо баннера «не удалось загрузить» (ТЗ 04).
+   */
+  function fail(err, prefix) {
+    if (err?.status === 401) {
+      endSession(err.code === 'password_changed_by_admin' ? SESSION_ENDED_BY_ADMIN : null);
+      return;
+    }
+    error.value = `${prefix}: ${err.message}`;
+  }
+
   const filters = [
     { id: 'all', label: 'Все' },
     { id: 'active', label: 'Активные' },
@@ -63,7 +78,7 @@ export function useTasks() {
     try {
       tasks.value = await api(API);
     } catch (err) {
-      error.value = `Не удалось загрузить задачи: ${err.message}`;
+      fail(err, 'Не удалось загрузить задачи');
     } finally {
       loading.value = false;
     }
@@ -84,7 +99,7 @@ export function useTasks() {
     try {
       tasks.value.unshift(await api(API, { method: 'POST', body: { text: value } }));
     } catch (err) {
-      error.value = `Не удалось добавить задачу: ${err.message}`;
+      fail(err, 'Не удалось добавить задачу');
     }
   }
 
@@ -94,6 +109,7 @@ export function useTasks() {
       const updated = await api(`${API}/${task.id}`, { method: 'PATCH', body: patch });
       Object.assign(task, updated);
     } catch (err) {
+      if (err?.status === 401) return fail(err, 'Не удалось обновить задачу');
       error.value = `Не удалось обновить задачу: ${err.message}`;
       await refresh(); // возвращаем серверное состояние
     }
@@ -105,7 +121,7 @@ export function useTasks() {
       await api(`${API}/${task.id}`, { method: 'DELETE' });
       tasks.value = tasks.value.filter((t) => t.id !== task.id);
     } catch (err) {
-      error.value = `Не удалось удалить задачу: ${err.message}`;
+      fail(err, 'Не удалось удалить задачу');
     }
   }
 
@@ -115,7 +131,7 @@ export function useTasks() {
       await api(`${API}?done=true`, { method: 'DELETE' });
       tasks.value = tasks.value.filter((t) => !t.done);
     } catch (err) {
-      error.value = `Не удалось удалить выполненные: ${err.message}`;
+      fail(err, 'Не удалось удалить выполненные');
     }
   }
 

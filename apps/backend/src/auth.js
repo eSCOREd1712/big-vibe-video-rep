@@ -1,11 +1,15 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { usersRepo, sessionsRepo, transaction } from './db.js';
+import { usersRepo, sessionsRepo, revokedSessionsRepo, transaction } from './db.js';
 
 // ---------- константы (технические решения ТЗ 01-auth) ----------
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 дней
 const SESSION_COOKIE = 'session';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// ТЗ 04: причина отзыва сессий при смене пароля админом + срок хранения записи.
+export const REVOKED_REASON = 'password_changed_by_admin';
+const REVOKED_TTL_DAYS = 30;
 
 // ---------- пароли (scrypt, zero-dep) ----------
 
@@ -79,12 +83,25 @@ export function parseCookies(req) {
   return out;
 }
 
+/**
+ * Причина отзыва токена из cookie запроса, или null.
+ * Служит для ответа 401 с кодом password_changed_by_admin (ТЗ 04).
+ */
+export function revokedSessionReason(req) {
+  const token = parseCookies(req)[SESSION_COOKIE];
+  if (!token) return null;
+  return revokedSessionsRepo.reason(token);
+}
+
 /** Текущий пользователь по сессии из cookie, или null. */
 export function currentUser(req) {
   const token = parseCookies(req)[SESSION_COOKIE];
   if (!token) return null;
   const session = sessionsRepo.valid(token);
   if (!session) return null;
+  // Отозванный токен (смена пароля админом) не пускает, даже если
+  // строка сессии по какой-то причине ещё жива (ТЗ 04).
+  if (revokedSessionsRepo.reason(token)) return null;
   const user = usersRepo.byId(session.userId);
   return user ? { ...user, token } : null;
 }
@@ -114,6 +131,7 @@ export function register(emailRaw, password) {
   const session = sessionCookie();
   sessionsRepo.create(session.token, user.id, session.expiresAt);
   sessionsRepo.purgeExpired();
+  revokedSessionsRepo.purgeOlderThan(REVOKED_TTL_DAYS);
   return { user, session };
 }
 
@@ -133,7 +151,49 @@ export function login(emailRaw, password) {
   const session = sessionCookie();
   sessionsRepo.create(session.token, user.id, session.expiresAt);
   sessionsRepo.purgeExpired();
-  return { user: { id: user.id, email: user.email, name: user.name ?? null, is_admin: !!user.is_admin }, session };
+  revokedSessionsRepo.purgeOlderThan(REVOKED_TTL_DAYS);
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name ?? null,
+      is_admin: !!user.is_admin,
+      password_changed_by_admin: !!user.password_changed_by_admin,
+    },
+    session,
+  };
+}
+
+/**
+ * Смена пароля пользователя администратором (ТЗ 04).
+ * - валидация 8–100 (400);
+ * - пользователь должен существовать (404);
+ * - все сессии пользователя убиваются, токены переносятся в revoked_sessions
+ *   с причиной password_changed_by_admin — фронт покажет надпись на форме входа;
+ * - при самосмене (админ меняет себе) текущая сессия админа сохраняется
+ *   и флаг уведомления не ставится.
+ */
+export function setUserPasswordByAdmin({ adminId, userId, newPassword, keepToken = null }) {
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) throw new AuthError(400, passwordError);
+
+  const user = usersRepo.byIdWithHash(userId);
+  if (!user) throw new AuthError(404, 'пользователь не найден');
+
+  const selfChange = userId === adminId;
+
+  transaction(() => {
+    usersRepo.setPassword(userId, hashPassword(newPassword), { changedByAdmin: !selfChange });
+
+    const tokens = sessionsRepo.listTokens(userId);
+    const toRevoke = keepToken ? tokens.filter((t) => t !== keepToken) : tokens;
+    if (toRevoke.length) revokedSessionsRepo.add(toRevoke, REVOKED_REASON);
+
+    if (keepToken) sessionsRepo.removeOthers(userId, keepToken);
+    else sessionsRepo.removeAll(userId);
+  });
+
+  return { ok: true };
 }
 
 /**

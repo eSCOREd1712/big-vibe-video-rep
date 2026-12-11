@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
+import PasswordModal from './PasswordModal.vue';
 
 const props = defineProps({
   me: { type: Object, required: true },
@@ -13,6 +14,7 @@ const error = ref('');
 const renamingId = ref(null);
 const newName = ref('');
 const deletingId = ref(null);
+const passwordUserId = ref(null); // id пользователя с открытым окном «Пароль»
 
 const labelOf = (user) => user.name?.trim() || user.email;
 
@@ -178,6 +180,13 @@ onMounted(load);
                   :disabled="deletingId === user.id"
                   @click="startRename(user)"
                 >Переименовать</button>
+                <!-- Пароль: себе тоже можно (сессия сохранится), удаление себя — нельзя (ТЗ 04) -->
+                <button
+                  type="button"
+                  class="mr-1 rounded-lg px-2 py-1 text-xs text-slate-300 transition hover:bg-white/10"
+                  :disabled="deletingId === user.id"
+                  @click="passwordUserId = passwordUserId === user.id ? null : user.id"
+                >Пароль</button>
                 <button
                   v-if="user.id !== me.id"
                   type="button"
@@ -192,6 +201,14 @@ onMounted(load);
                   {{ deletingId === user.id ? 'Удалить? Да' : 'Удалить' }}
                 </button>
                 <span v-else class="text-[11px] text-slate-500">себя удалить нельзя</span>
+
+                <!-- Окно на строку: создаётся заново на каждое открытие, состояния независимы (ТЗ 04) -->
+                <PasswordModal
+                  v-if="passwordUserId === user.id"
+                  :key="user.id"
+                  :user="user"
+                  @close="passwordUserId = null"
+                />
               </template>
             </td>
           </tr>
@@ -200,7 +217,7 @@ onMounted(load);
     </div>
 
     <p v-if="renamingId === null && users.length > 0" class="mt-3 text-xs text-slate-500">
-      «Удалить» — подтвердить вторым нажатием.
+      «Удалить» — подтвердить вторым нажатием; «Пароль» — окно со сменой и генерацией пароля.
     </p>
   </section>
 </template>

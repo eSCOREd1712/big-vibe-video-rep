@@ -7,6 +7,15 @@ import { ref } from 'vue';
 const user = ref(null);
 const ready = ref(false); // false, пока не проверили сессию через /me
 
+/**
+ * Надпись для формы входа: почему сессия закончилась.
+ * Не пустая только когда сессию убил админ сменой пароля (ТЗ 04).
+ */
+const sessionEnded = ref(null);
+
+/** Текст надписи «сессия завершена, пароль изменён администратором» (ТЗ 04). */
+export const SESSION_ENDED_BY_ADMIN = 'сессия завершена, пароль изменён администратором';
+
 async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(path, {
     method,
@@ -15,17 +24,36 @@ async function api(path, { method = 'GET', body } = {}) {
   });
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
+    let code = null;
     try {
       const data = await res.json();
       if (data?.error) message = data.error;
+      if (data?.code) code = data.code;
     } catch {
       /* не JSON — оставляем HTTP-статус */
     }
     const err = new Error(message);
     err.status = res.status;
+    err.code = code;
     throw err;
   }
   return res.status === 204 ? null : res.json();
+}
+
+/**
+ * 401 от API: сессии больше нет. Если она отозвана сменой пароля
+ * администратором — на форме входа показываем соответствующую надпись.
+ */
+function handle401(err) {
+  sessionEnded.value =
+    err?.status === 401 && err.code === 'password_changed_by_admin' ? SESSION_ENDED_BY_ADMIN : null;
+}
+
+/** Принудительно завершить сессию на клиенте (401 от любого API, ТЗ 04). */
+function endSession(message = null) {
+  user.value = null;
+  ready.value = true; // сразу показать форму входа, а не «проверяю сессию…»
+  sessionEnded.value = message || null;
 }
 
 /** Проверить сессию при старте приложения. */
@@ -33,7 +61,8 @@ async function init() {
   try {
     const data = await api('/api/auth/me');
     user.value = data.user;
-  } catch {
+  } catch (err) {
+    handle401(err);
     user.value = null;
   } finally {
     ready.value = true;
@@ -43,17 +72,20 @@ async function init() {
 async function login(email, password) {
   const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
   user.value = data.user;
+  sessionEnded.value = null;
 }
 
 /** Регистрация = логин (автовход сразу после создания аккаунта). */
 async function register(email, password) {
   const data = await api('/api/auth/register', { method: 'POST', body: { email, password } });
   user.value = data.user;
+  sessionEnded.value = null;
 }
 
 async function logout() {
   await api('/api/auth/logout', { method: 'POST' });
   user.value = null;
+  sessionEnded.value = null; // вышли сами — надпись не нужна
 }
 
 /** Смена пароля: прочие сессии убивает сервер. */
@@ -67,12 +99,24 @@ async function refresh() {
   try {
     const data = await api('/api/auth/me');
     user.value = data.user;
-  } catch {
+  } catch (err) {
+    handle401(err);
     user.value = null;
-    ready.value = false;
+    ready.value = true; // не зависаем на «проверяю сессию…»
   }
 }
 
 export function useAuth() {
-  return { user, ready, init, login, register, logout, changePassword, refresh };
+  return {
+    user,
+    ready,
+    sessionEnded,
+    init,
+    login,
+    register,
+    logout,
+    changePassword,
+    refresh,
+    endSession,
+  };
 }

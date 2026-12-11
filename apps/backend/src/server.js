@@ -12,8 +12,9 @@ import {
   register,
   sessionCookie,
   changePassword,
+  revokedSessionReason,
 } from './auth.js';
-import { listUsers, renameUser, removeUser, requireAdmin } from './admin.js';
+import { listUsers, renameUser, removeUser, setPassword, requireAdmin } from './admin.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -33,6 +34,20 @@ function send(res, status, data, extraHeaders = {}) {
     ...extraHeaders,
   });
   res.end(body);
+}
+
+/**
+ * Тело 401-ответа. Если сессия была отозвана из-за смены пароля админом (ТЗ 04),
+ * добавляем code — фронт покажет надпись на форме входа.
+ */
+function unauthorizedBody(req) {
+  if (revokedSessionReason(req) === 'password_changed_by_admin') {
+    return {
+      error: 'сессия завершена, пароль изменён администратором',
+      code: 'password_changed_by_admin',
+    };
+  }
+  return { error: 'не авторизован' };
 }
 
 function readBody(req) {
@@ -79,8 +94,16 @@ async function handleAuth(req, res, pathname) {
 
   if (method === 'GET' && pathname === '/api/auth/me') {
     const user = currentUser(req);
-    if (!user) return send(res, 401, { error: 'не авторизован' });
-    return send(res, 200, { user: { id: user.id, email: user.email, name: user.name ?? null, is_admin: !!user.is_admin } });
+    if (!user) return send(res, 401, unauthorizedBody(req));
+    return send(res, 200, {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name ?? null,
+        is_admin: !!user.is_admin,
+        password_changed_by_admin: !!user.password_changed_by_admin,
+      },
+    });
   }
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
@@ -90,7 +113,7 @@ async function handleAuth(req, res, pathname) {
 
   if (method === 'PATCH' && pathname === '/api/auth/password') {
     const user = currentUser(req);
-    if (!user) return send(res, 401, { error: 'не авторизован' });
+    if (!user) return send(res, 401, unauthorizedBody(req));
     const { oldPassword, newPassword } = await readBody(req);
     changePassword(user.id, user.token, oldPassword, newPassword);
     return send(res, 200, { ok: true });
@@ -106,7 +129,7 @@ function handleStats(req, res, pathname) {
     return send(res, 404, { error: 'неизвестный API-маршрут' });
   }
   const user = currentUser(req);
-  if (!user) return send(res, 401, { error: 'не авторизован' });
+  if (!user) return send(res, 401, unauthorizedBody(req));
   const doneCount = db
     .prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND done = 1')
     .get(user.id).n;
@@ -118,7 +141,7 @@ function handleStats(req, res, pathname) {
 function requireUser(req, res) {
   const user = currentUser(req);
   if (!user) {
-    send(res, 401, { error: 'не авторизован' });
+    send(res, 401, unauthorizedBody(req));
     return null;
   }
   return user;
@@ -147,6 +170,16 @@ async function handleAdmin(req, res, pathname) {
       removeUser(user, id);
       return send(res, 204);
     }
+  }
+
+  // ТЗ 04: админ задаёт пароль пользователя (или свой — сессия сохранится)
+  const pwMatch = pathname.match(/^\/api\/admin\/users\/(\d+)\/password$/);
+  if (pwMatch && method === 'PATCH') {
+    requireAdmin(user);
+    const id = Number(pwMatch[1]);
+    const body = await readBody(req);
+    setPassword(user, id, body.password, user.token);
+    return send(res, 200, { ok: true });
   }
 
   return send(res, 404, { error: 'неизвестный API-маршрут' });
@@ -261,6 +294,7 @@ const server = createServer(async (req, res) => {
         'DELETE /api/tasks?done=true',
         'GET /api/admin/users',
         'PATCH /api/admin/users/:id',
+        'PATCH /api/admin/users/:id/password',
         'DELETE /api/admin/users/:id',
         'PATCH /api/auth/password',
         'GET /api/stats/me',
@@ -268,7 +302,13 @@ const server = createServer(async (req, res) => {
     });
   } catch (err) {
     if (err instanceof AuthError) {
-      return send(res, err.status, { error: err.message });
+      const body = { error: err.message };
+      // 401 из requireAdmin (админ-маршруты): уточняем причину, если токен отозван
+      if (err.status === 401 && pathname.startsWith('/api/admin/') && unauthorizedBody(req).code) {
+        body.error = 'сессия завершена, пароль изменён администратором';
+        body.code = 'password_changed_by_admin';
+      }
+      return send(res, err.status, body);
     }
     const message = err.message || 'internal error';
     const status = message.includes('invalid json') || message.includes('payload too large') ? 400 : 500;

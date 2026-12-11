@@ -6,6 +6,7 @@ const props = defineProps({
   submitLabel: { type: String, required: true },
   switchLabel: { type: String, required: true },
   onSubmit: { type: Function, required: true }, // async ({email, password}) -> void
+  notice: { type: String, default: '' }, // надпись над формой (например, «сессия завершена…», ТЗ 04)
 });
 const emit = defineEmits(['switch']);
 
@@ -37,6 +38,13 @@ async function submit() {
     </h1>
     <p class="mb-8 text-sm text-slate-400">
       {{ mode === 'login' ? 'Войдите, чтобы продолжить' : 'Создайте аккаунт — и вперёд' }}
+    </p>
+
+    <p
+      v-if="notice"
+      class="mb-6 w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"
+    >
+      {{ notice }}
     </p>
 
     <form class="w-full" @submit.prevent="submit">

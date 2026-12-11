@@ -24,6 +24,7 @@ db.exec(`
     password_hash TEXT    NOT NULL,
     name          TEXT,
     is_admin      INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+    password_changed_by_admin INTEGER NOT NULL DEFAULT 0 CHECK (password_changed_by_admin IN (0, 1)),
     created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
@@ -41,6 +42,14 @@ db.exec(`
     text       TEXT    NOT NULL,
     done       INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
     user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  -- ТЗ 04: отозванные токены с причиной — отличить «сессию убил админ»
+  -- от обычного истечения сессии.
+  CREATE TABLE IF NOT EXISTS revoked_sessions (
+    token      TEXT    PRIMARY KEY,
+    reason     TEXT    NOT NULL,
     created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 `);
@@ -76,6 +85,12 @@ function migrate() {
     console.log(`[db] миграция 02-admin: удалено пользователей: ${removed} (чистый старт)`);
   } else if (!userCols.includes('name')) {
     db.exec('ALTER TABLE users ADD COLUMN name TEXT;');
+  }
+
+  // ТЗ 04-admin-password: флаг «пароль изменён администратором».
+  // В отличие от миграции 02-admin пользователей НЕ удаляем — только добавляем колонку.
+  if (!userCols.includes('password_changed_by_admin')) {
+    db.exec('ALTER TABLE users ADD COLUMN password_changed_by_admin INTEGER NOT NULL DEFAULT 0;');
   }
 }
 
@@ -145,15 +160,23 @@ export const tasksRepo = {
 
 /** Строка users из БД -> объект пользователя для API. */
 function toUser(row) {
-  return { id: row.id, email: row.email, name: row.name ?? null, is_admin: !!row.is_admin };
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name ?? null,
+    is_admin: !!row.is_admin,
+    password_changed_by_admin: !!row.password_changed_by_admin,
+  };
 }
 
-const USER_COLUMNS = 'id, email, name, is_admin';
+const USER_COLUMNS = 'id, email, name, is_admin, password_changed_by_admin';
 
 export const usersRepo = {
   byEmail(email) {
     return db
-      .prepare('SELECT id, email, password_hash, name, is_admin FROM users WHERE email = ?')
+      .prepare(
+        'SELECT id, email, password_hash, name, is_admin, password_changed_by_admin FROM users WHERE email = ?',
+      )
       .get(email) || null;
   },
 
@@ -164,8 +187,16 @@ export const usersRepo = {
       .get(id) || null;
   },
 
-  setPassword(id, passwordHash) {
-    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+  /**
+   * Записать хэш пароля. changedByAdmin (ТЗ 04): админ сменил пароль —
+   * ставим флаг уведомления; самостоятельная смена — флаг снимается.
+   */
+  setPassword(id, passwordHash, { changedByAdmin = false } = {}) {
+    db.prepare('UPDATE users SET password_hash = ?, password_changed_by_admin = ? WHERE id = ?').run(
+      passwordHash,
+      changedByAdmin ? 1 : 0,
+      id,
+    );
   },
 
   byId(id) {
@@ -257,5 +288,41 @@ export const sessionsRepo = {
   /** Ленивая чистка просроченных сессий. */
   purgeExpired() {
     db.prepare("DELETE FROM sessions WHERE expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
+  },
+
+  /** Все токены сессий пользователя (ТЗ 04: перенос в revoked_sessions). */
+  listTokens(userId) {
+    return db
+      .prepare('SELECT token FROM sessions WHERE user_id = ?')
+      .all(userId)
+      .map((row) => row.token);
+  },
+
+  /** Удалить ВСЕ сессии пользователя (ТЗ 04: смена пароля админом). */
+  removeAll(userId) {
+    return db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId).changes;
+  },
+};
+
+// ---------- отозванные сессии (ТЗ 04) ----------
+
+export const revokedSessionsRepo = {
+  /** Запомнить токены с причиной отзыва (повторы игнорируются). */
+  add(tokens, reason) {
+    const stmt = db.prepare('INSERT OR IGNORE INTO revoked_sessions (token, reason) VALUES (?, ?)');
+    for (const token of tokens) stmt.run(token, reason);
+  },
+
+  /** Причина отзыва токена или null (токен не отозван). */
+  reason(token) {
+    const row = db.prepare('SELECT reason FROM revoked_sessions WHERE token = ?').get(token);
+    return row ? row.reason : null;
+  },
+
+  /** Отозванные токены копятся — чистим старьё (вызывается при логине). */
+  purgeOlderThan(days) {
+    db.prepare(
+      "DELETE FROM revoked_sessions WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)",
+    ).run(`-${Number(days)} days`);
   },
 };

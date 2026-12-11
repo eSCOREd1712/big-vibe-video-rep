@@ -1,5 +1,5 @@
 import { usersRepo } from './db.js';
-import { AuthError } from './auth.js';
+import { AuthError, setUserPasswordByAdmin } from './auth.js';
 
 /**
  * Админ-операции ТЗ 02-admin. HTTP-обвязка (маршруты, тело запроса)
@@ -46,4 +46,14 @@ export function removeUser(admin, id) {
   requireAdmin(admin);
   if (id === admin.id) throw new AuthError(400, 'нельзя удалить самого себя');
   if (!usersRepo.remove(id)) throw new AuthError(404, 'пользователь не найден');
+}
+
+/**
+ * Задать пароль пользователя (ТЗ 04). Себя — можно (сессия сохраняется,
+ * уведомление не ставится); другому — все его сессии разлогиниваются.
+ */
+export function setPassword(admin, id, newPassword, currentToken) {
+  requireAdmin(admin);
+  if (!usersRepo.byId(id)) throw new AuthError(404, 'пользователь не найден');
+  return setUserPasswordByAdmin({ adminId: admin.id, userId: id, newPassword, keepToken: currentToken });
 }
