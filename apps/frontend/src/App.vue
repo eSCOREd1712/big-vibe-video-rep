@@ -40,11 +40,8 @@ onMounted(async () => {
   // URL-состояние не используем — маршрутизация по состоянию сессии
 });
 
-const subtitle = computed(() => {
-  const total = tasks.value.length;
-  if (total === 0) return 'Пока пусто — добавьте первую задачу';
-  return `${total} ${plural(total, 'задача', 'задачи', 'задач')}, выполнено ${doneCount.value}`;
-});
+// Счётчики (ТЗ 07) показываются при наличии задач; при 0 — подсказка вместо трёх нулей
+const emptyHint = 'Пока пусто — добавьте первую задачу';
 
 const emptyMessage = computed(() =>
   tasks.value.length === 0 ? 'Список пуст — добавьте задачу выше' : 'В этом фильтре задач нет',
@@ -130,7 +127,7 @@ function onRenamed() {
 
   <!-- Авторизованный: список задач пользователя -->
   <main v-else class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-10 sm:py-16">
-    <!-- Header: строка 1 — заголовок ↔ имя/«Выйти»; строка 2 — кабинет/админ; строка 3 — счётчик над формой -->
+    <!-- Header: строка 1 — заголовок + счётчики ↔ имя/«Выйти»; строка 2 — кабинет/админ (ТЗ 05, 07) -->
     <header class="mb-8 flex flex-col gap-4">
       <!-- Строка 1 -->
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -138,7 +135,27 @@ function onRenamed() {
           <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
             <span class="bg-linear-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Задачи</span>
           </h1>
-          <p class="mt-1 text-sm text-slate-400">{{ subtitle }}</p>
+          <!-- Счётчики одной строкой: всего · выполнено · осталось (ТЗ 07) -->
+          <div
+            v-if="tasks.length"
+            class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-400"
+          >
+            <span>
+              <span class="font-medium tabular-nums text-slate-300">{{ tasks.length }}</span>
+              {{ plural(tasks.length, 'задача', 'задачи', 'задач') }}
+            </span>
+            <span class="h-3 w-px bg-slate-600/60" aria-hidden="true"></span>
+            <span>
+              выполнено
+              <span class="font-medium tabular-nums text-emerald-300">{{ doneCount }}</span>
+            </span>
+            <span class="h-3 w-px bg-slate-600/60" aria-hidden="true"></span>
+            <span>
+              осталось
+              <span class="font-medium tabular-nums text-indigo-300">{{ activeCount }}</span>
+            </span>
+          </div>
+          <p v-else class="mt-1 text-sm text-slate-400">{{ emptyHint }}</p>
         </div>
         <div class="ml-auto flex min-w-0 flex-col items-end gap-0.5">
           <div class="max-w-40 truncate text-sm text-slate-300">{{ displayName }}</div>
@@ -170,11 +187,6 @@ function onRenamed() {
         >Перейти в админ панель</button>
       </div>
 
-      <!-- Строка 3: счётчик невыполненных задач над формой добавления -->
-      <p class="text-sm text-slate-500">
-        <span class="font-medium tabular-nums text-slate-400">{{ activeCount }}</span>
-        {{ plural(activeCount, 'осталась', 'осталось', 'осталось') }}
-      </p>
     </header>
 
     <TaskForm @add="addTask" />
