@@ -56,6 +56,11 @@ async function logout() {
   user.value = null;
 }
 
+/** Смена пароля: прочие сессии убивает сервер. */
+async function changePassword(oldPassword, newPassword) {
+  await api('/api/auth/password', { method: 'PATCH', body: { oldPassword, newPassword } });
+}
+
 /** Перечитать текущего пользователя (например, после смены имени админом). */
 async function refresh() {
   if (!user.value) return;
@@ -69,5 +74,5 @@ async function refresh() {
 }
 
 export function useAuth() {
-  return { user, ready, init, login, register, logout, refresh };
+  return { user, ready, init, login, register, logout, changePassword, refresh };
 }

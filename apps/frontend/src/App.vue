@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import AdminPanel from '@/components/AdminPanel.vue';
+import Cabinet from '@/components/Cabinet.vue';
 import Denied from '@/components/Denied.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import LoginForm from '@/components/LoginForm.vue';
@@ -19,7 +20,7 @@ const {
 
 // 'login' | 'register' — какой экран показывать неавторизованному
 const authScreen = ref('login');
-// 'tasks' | 'admin' — экран авторизованного (админ панель для админа)
+// 'tasks' | 'admin' | 'cabinet' — экран авторизованного
 const view = ref('tasks');
 
 const displayName = computed(() => {
@@ -71,6 +72,10 @@ function backToTasks() {
   view.value = 'tasks';
 }
 
+function openCabinet() {
+  view.value = 'cabinet';
+}
+
 function onRenamed() {
   // админ изменил своё имя — обновляем шапку
   auth.refresh();
@@ -91,8 +96,15 @@ function onRenamed() {
 
   <!-- Не-админ открыл /admin -->
   <Denied
-    v-else-if="auth.user.value && !auth.user.value.is_admin && view !== 'tasks'"
+    v-else-if="auth.user.value && !auth.user.value.is_admin && view === 'admin'"
     :email="displayName"
+  />
+
+  <!-- Личный кабинет (все авторизованные) -->
+  <Cabinet
+    v-else-if="view === 'cabinet'"
+    :me="auth.user.value"
+    @back="backToTasks"
   />
 
   <!-- Админ: админ-панель -->
@@ -119,6 +131,14 @@ function onRenamed() {
           <div class="text-[11px] uppercase tracking-widest text-slate-500">осталось</div>
         </div>
         <div class="h-10 w-px bg-white/10" aria-hidden="true"></div>
+
+        <!-- Личный кабинет -->
+        <button
+          type="button"
+          class="max-w-32 truncate text-xs uppercase tracking-widest text-slate-400 transition hover:text-indigo-300"
+          title="Личный кабинет"
+          @click="openCabinet"
+        >личный кабинет</button>
 
         <!-- Админ: кнопка в админ-панель -->
         <button

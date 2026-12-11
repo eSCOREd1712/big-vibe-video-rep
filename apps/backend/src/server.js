@@ -11,6 +11,7 @@ import {
   login,
   register,
   sessionCookie,
+  changePassword,
 } from './auth.js';
 import { listUsers, renameUser, removeUser, requireAdmin } from './admin.js';
 
@@ -87,7 +88,29 @@ async function handleAuth(req, res, pathname) {
     return send(res, 204, undefined, { 'Set-Cookie': clearSessionCookie() });
   }
 
+  if (method === 'PATCH' && pathname === '/api/auth/password') {
+    const user = currentUser(req);
+    if (!user) return send(res, 401, { error: 'не авторизован' });
+    const { oldPassword, newPassword } = await readBody(req);
+    changePassword(user.id, user.token, oldPassword, newPassword);
+    return send(res, 200, { ok: true });
+  }
+
   return send(res, 404, { error: 'неизвестный API-маршрут' });
+}
+
+// ---------- роутер /api/stats (авторизованный) ----------
+
+function handleStats(req, res, pathname) {
+  if (req.method !== 'GET' || pathname !== '/api/stats/me') {
+    return send(res, 404, { error: 'неизвестный API-маршрут' });
+  }
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: 'не авторизован' });
+  const doneCount = db
+    .prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND done = 1')
+    .get(user.id).n;
+  return send(res, 200, { username: user.name || user.email, doneCount });
 }
 
 // ---------- роутер /api/tasks (только для владельца сессии) ----------
@@ -212,6 +235,11 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (pathname.startsWith('/api/stats/')) {
+      handleStats(req, res, pathname);
+      return;
+    }
+
     if (pathname.startsWith('/api/')) {
       await handleTasks(req, res, pathname);
       return;
@@ -234,6 +262,8 @@ const server = createServer(async (req, res) => {
         'GET /api/admin/users',
         'PATCH /api/admin/users/:id',
         'DELETE /api/admin/users/:id',
+        'PATCH /api/auth/password',
+        'GET /api/stats/me',
       ],
     });
   } catch (err) {

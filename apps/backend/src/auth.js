@@ -136,6 +136,27 @@ export function login(emailRaw, password) {
   return { user: { id: user.id, email: user.email, name: user.name ?? null, is_admin: !!user.is_admin }, session };
 }
 
+/**
+ * Смена пароля (ТЗ 03). Порядок проверок фиксирован: сначала формат нового
+ * (400, чтобы не давать оракул по существованию пароля), потом старый (401).
+ * Прочие сессии пользователя убиваются, текущая — остаётся.
+ */
+export function changePassword(userId, currentToken, oldPassword, newPassword) {
+  const newPasswordError = validatePassword(newPassword);
+  if (newPasswordError) throw new AuthError(400, newPasswordError);
+  if (typeof oldPassword !== 'string' || oldPassword.length === 0) {
+    throw new AuthError(401, 'неверный старый пароль');
+  }
+
+  const user = usersRepo.byIdWithHash(userId);
+  if (!user || !verifyPassword(oldPassword, user.password_hash)) {
+    throw new AuthError(401, 'неверный старый пароль');
+  }
+
+  usersRepo.setPassword(userId, hashPassword(newPassword));
+  sessionsRepo.removeOthers(userId, currentToken);
+}
+
 export class AuthError extends Error {
   constructor(status, message) {
     super(message);

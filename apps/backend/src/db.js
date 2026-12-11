@@ -157,6 +157,17 @@ export const usersRepo = {
       .get(email) || null;
   },
 
+  /** Пользователь с хэшем (для смены пароля, ТЗ 03). */
+  byIdWithHash(id) {
+    return db
+      .prepare('SELECT id, email, password_hash, name, is_admin FROM users WHERE id = ?')
+      .get(id) || null;
+  },
+
+  setPassword(id, passwordHash) {
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+  },
+
   byId(id) {
     const row = db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).get(id);
     return row ? toUser(row) : null;
@@ -234,6 +245,13 @@ export const sessionsRepo = {
 
   remove(token) {
     return db.prepare('DELETE FROM sessions WHERE token = ?').run(token).changes > 0;
+  },
+
+  /** Удалить все сессии пользователя, кроме указанной (смена пароля, ТЗ 03). */
+  removeOthers(userId, keepToken) {
+    return db
+      .prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?')
+      .run(userId, keepToken).changes;
   },
 
   /** Ленивая чистка просроченных сессий. */
