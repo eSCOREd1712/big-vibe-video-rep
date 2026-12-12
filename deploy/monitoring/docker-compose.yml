@@ -25,7 +25,9 @@ services:
     environment:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
-      - GF_AUTH_DISABLE_LOGIN_FORM=true
+      # Форма логина включена: встроенный admin/admin (для starred, см. METRICS.md).
+      # Только 127.0.0.1 + SSH-туннель, наружу порт не публикуется.
+      - GF_AUTH_DISABLE_LOGIN_FORM=false
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - grafana-data:/var/lib/grafana
