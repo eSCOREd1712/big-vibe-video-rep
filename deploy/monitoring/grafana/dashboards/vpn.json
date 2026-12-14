@@ -1,0 +1,137 @@
+{
+  "uid": "vpn",
+  "title": "VPN (Xray)",
+  "tags": ["monitoring"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "VPN",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 2,
+      "title": "Xray alive (exporter)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "xray_exporter_up", "legendFormat": "up" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Traffic by user (rate, 5m)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(xray_traffic_bytes{section=\"user\", direction=\"uplink\"}[5m])",
+          "legendFormat": "↑ {{tag}}"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(xray_traffic_bytes{section=\"user\", direction=\"downlink\"}[5m])",
+          "legendFormat": "↓ {{tag}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "title": "Total traffic since start (users)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "xray_traffic_bytes{section=\"user\", direction=\"uplink\"}",
+          "legendFormat": "↑ {{tag}}"
+        },
+        {
+          "refId": "B",
+          "expr": "xray_traffic_bytes{section=\"user\", direction=\"downlink\"}",
+          "legendFormat": "↓ {{tag}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] }
+    },
+    {
+      "id": 5,
+      "title": "Traffic by outbound (rate, 5m)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(xray_traffic_bytes{section=\"outbound\", direction=\"uplink\"}[5m])",
+          "legendFormat": "↑ {{tag}}"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(xray_traffic_bytes{section=\"outbound\", direction=\"downlink\"}[5m])",
+          "legendFormat": "↓ {{tag}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "title": "Inbound traffic (VLESS :39001, rate, 5m)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(xray_traffic_bytes{section=\"inbound\", direction=\"uplink\"}[5m])",
+          "legendFormat": "↑ {{tag}}"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(xray_traffic_bytes{section=\"inbound\", direction=\"downlink\"}[5m])",
+          "legendFormat": "↓ {{tag}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "title": "Observatory (outbound probes)",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "xray_observatory_alives", "legendFormat": "alives" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+    }
+  ]
+}

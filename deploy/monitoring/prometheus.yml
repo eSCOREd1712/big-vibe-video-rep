@@ -15,6 +15,12 @@ scrape_configs:
     static_configs:
       - targets: ["cadvisor:8080"]
 
+  # Xray (VPN на хосте): python-экспортёр /debug/vars -> Prometheus,
+  # слушает на docker-шлюзе monitoring-сети (172.20.0.1:11112).
+  - job_name: xray
+    static_configs:
+      - targets: ["172.20.0.1:11112"]
+
   - job_name: blackbox-internal
     metrics_path: /probe
     params:

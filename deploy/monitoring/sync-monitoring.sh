@@ -39,6 +39,9 @@ echo "==> Validating compose config on the server"
 echo "==> Ensuring monitoring.service"
 "${SSH_CMD[@]}" "cp /opt/monitoring/monitoring.service /etc/systemd/system/monitoring.service && systemctl daemon-reload"
 
+echo "==> Ensuring xray-exporter.service (VPN metrics)"
+"${SSH_CMD[@]}" "cp /opt/monitoring/xray-exporter.service /etc/systemd/system/xray-exporter.service && systemctl daemon-reload && systemctl enable --now xray-exporter"
+
 echo "==> docker compose up -d"
 "${SSH_CMD[@]}" "cd /opt/monitoring && docker compose up -d --remove-orphans"
 

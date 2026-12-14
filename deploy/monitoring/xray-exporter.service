@@ -1,0 +1,15 @@
+[Unit]
+Description=Xray Prometheus exporter (translates /debug/vars to /metrics)
+After=network-online.target xray.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/monitoring/xray-exporter.py
+Environment=XRAY_VARS_URL=http://172.20.0.1:11111/debug/vars
+Environment=LISTEN_HOST=172.20.0.1
+Environment=LISTEN_PORT=11112
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
